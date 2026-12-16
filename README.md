@@ -48,7 +48,7 @@ You need macOS, [Ghostty](https://ghostty.org) 1.2+, [jq](https://jqlang.org),
 and optionally [Starship](https://starship.rs) for the golden prompt.
 
 ```sh
-git clone <this repo> && cd understory
+git clone https://github.com/dominika-cizmarova/understory.git && cd understory
 ./install.sh
 ```
 
