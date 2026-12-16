@@ -1,0 +1,6 @@
+# Generated per person by `wave`, never in the repo
+glow-*.glsl
+wave.conf
+spore.json
+.claude-plugin/types/
+.DS_Store

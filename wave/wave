@@ -1,0 +1,73 @@
+#!/bin/bash
+# 🌊 wave: the shared dial.
+#
+# Anyone can turn it: Woodi by hand, or Wick/Fable/Fathom by running the same
+# command. Neither side asks permission. It's a dial we share, not a request.
+# It is set on purpose, never guessed from someone's tiredness.
+#
+#   wave            show the current state and the stages there are
+#   wave <stage>    turn the dial (low, home, flow, or any stage in waves.json)
+#
+# The stages live in waves.json: add one there, no code changes needed.
+# Home is the tea: the resting state, earned, not default. You walk the path
+# back to it. (`wave neutral` still works and means home.)
+#
+# Writes spore.json (the shared state, read by the status line and the
+# spore-wave mod) and wave.conf + glow-<stage>.glsl (the light, read by
+# Ghostty on reload: ⌘⇧,).
+
+set -euo pipefail
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+STATE="$DIR/spore.json"
+WAVES="$DIR/waves.json"
+
+current() { jq -r '.wave // empty' "$STATE" 2>/dev/null; }
+stages()  { jq -r '.states | keys_unsorted | join(" | ")' "$WAVES"; }
+
+if [ $# -eq 0 ]; then
+  echo "🌊 wave: $(current)   (stages: $(stages))"
+  exit 0
+fi
+
+state="$(jq -r --arg s "$1" '.aliases[$s] // $s' "$WAVES")"
+if [ "$(jq -r --arg s "$state" '.states[$s] != null' "$WAVES")" != "true" ]; then
+  echo "usage: wave [$(stages)]" >&2
+  exit 1
+fi
+
+get() { jq -r --arg s "$state" ".states[\$s].$1" "$WAVES"; }
+tint="$(jq -r --arg s "$state" '.states[$s].glow.tint | map(tostring) | "vec3(" + join(", ") + ")"' "$WAVES")"
+
+opt() { jq -r --arg s "$state" ".states[\$s].$1 // 0" "$WAVES"; }
+
+# Fireflies move only when macOS Reduce Motion is off. Read each time the
+# dial turns; with Reduce Motion on they glow where they rest.
+if [ "$(defaults read com.apple.universalaccess reduceMotion 2>/dev/null)" = "1" ]; then
+  animate=0; anim_conf=false
+else
+  animate=1; anim_conf=true
+fi
+
+sed -e "s/@THRESHOLD@/$(get glow.threshold)/" -e "s/@STRENGTH@/$(get glow.strength)/" \
+    -e "s/@SPREAD@/$(get glow.spread)/" -e "s/@TINT@/$tint/" -e "s/@LINE@/$(get glow.line)/" \
+    -e "s/@FRAME@/$(opt glow.frame)/" -e "s/@FLIES@/$(opt glow.fireflies)/" -e "s/@ANIMATE@/$animate.0/" \
+    "$DIR/glow.template.glsl" > "$DIR/glow-$state.glsl"
+
+cat > "$DIR/wave.conf" <<EOF
+# Written by \`wave $state\`. Don't edit by hand; edit waves.json and run wave.
+custom-shader = glow-$state.glsl
+custom-shader-animation = $anim_conf
+background-image-opacity = $(get forest)
+foreground = $(get text)
+cursor-color = $(get cursor)
+EOF
+
+tmp="$(mktemp)"
+if [ -f "$STATE" ]; then
+  jq --arg w "$state" '.wave = $w' "$STATE" > "$tmp"
+else
+  jq -n --arg w "$state" '{wave: $w, highlights: [], parked: []}' > "$tmp"
+fi
+mv "$tmp" "$STATE"
+
+echo "🌊 wave: $state  (press ⌘⇧, in Ghostty to see the light)"

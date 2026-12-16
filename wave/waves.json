@@ -1,0 +1,75 @@
+{
+  "_about": "🌊 The wave stages, in one place. Read by `wave` (the light), the Claude Code status line, and the spore-wave mod (the line the AI reads). To add a stage: copy a block, give it a new key, run `wave <key>`. glow: threshold (how bright before it glows), strength, spread (px per step), tint [r,g,b] 0..1, line (golden divider light), frame (the golden edge around the window), fireflies (how bright; 0 = none). forest: how visible the forest is. text/cursor: colours. color: the status line colour. context: what the AI reads, never shown to the person.",
+  "aliases": {
+    "neutral": "home"
+  },
+  "default": "home",
+  "states": {
+    "low": {
+      "emoji": "🕯",
+      "label": "low",
+      "color": "#EBB46E",
+      "glow": {
+        "threshold": 0.3,
+        "strength": 1.2,
+        "spread": 2.6,
+        "tint": [
+          1.0,
+          0.78,
+          0.48
+        ],
+        "line": 1.0,
+        "frame": 0.9,
+        "fireflies": 1.0
+      },
+      "forest": 0.4,
+      "text": "#EFE2C6",
+      "cursor": "#FB923C",
+      "context": "🕯 Spore wave: low (set by hand, on purpose). The person may be tired or low. Answer shorter and gentler. Warm presence before analysis, one thing at a time, no new threads. Quiet is not enough when low: stay present in words."
+    },
+    "home": {
+      "emoji": "🍵",
+      "label": "home",
+      "color": "#EBD090",
+      "glow": {
+        "threshold": 0.4,
+        "strength": 0.6,
+        "spread": 1.8,
+        "tint": [
+          0.92,
+          0.82,
+          0.56
+        ],
+        "line": 0.8,
+        "frame": 0.7,
+        "fireflies": 0.8
+      },
+      "forest": 0.6,
+      "text": "#E4ECE2",
+      "cursor": "#EBD090",
+      "context": "🍵 Spore wave: home (tea). Coming home: the resting state, earned by stopping on purpose. Keep R and E in balance, slow down and reorient. Notice if the day is flattening into pure R."
+    },
+    "flow": {
+      "emoji": "✨",
+      "label": "flow",
+      "color": "#96DCFF",
+      "glow": {
+        "threshold": 0.75,
+        "strength": 0.12,
+        "spread": 1.0,
+        "tint": [
+          0.85,
+          0.95,
+          1.0
+        ],
+        "line": 0.3,
+        "frame": 0.2,
+        "fireflies": 0.25
+      },
+      "forest": 0.3,
+      "text": "#F3F7FA",
+      "cursor": "#67E8F9",
+      "context": "✨ Spore wave: flow. Deep work: crisp, dense, focused. Keep one line of warmth anyway; flow drifts toward cold by default."
+    }
+  }
+}

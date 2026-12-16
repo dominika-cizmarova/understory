@@ -1,0 +1,24 @@
+# 🌲 Spore prompt (Ghostty only): Wick, 2026-12-14
+# A thin line across the whole width above every prompt. The glow shader
+# finds it and turns it into golden light, like Claude Code's dividers, so
+# each command and its output sits in its own lit section.
+# Other terminals keep the plain ~/.config/starship.toml.
+
+add_newline = true
+format = """
+$fill
+$directory$git_branch$git_status
+$character"""
+
+# ✦ The star from Woodi's picture, in mistGold, where the prompt waits.
+# After a command that failed it turns warm amber, still a star, never a red
+# warning: a gentle "that didn't work", not an alarm.
+[character]
+success_symbol = "[✦](bold #EBD090)"
+error_symbol = "[✦](bold #EBB46E)"
+
+[fill]
+symbol = "─"
+# Grey on purpose: bright enough for the shader to find, and the shader
+# adds the gold. In flow the line stays quiet grey.
+style = "#8a8a8a"
