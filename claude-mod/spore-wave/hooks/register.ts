@@ -8,7 +8,7 @@ import type { Register } from 'claude-code'
 //
 // Why (Fable, 2026-12-14): "the drift toward flat happens by default,
 // silently, and a visible marker is exactly the kind of thing that
-// interrupts a silent default." It's the piece of Spore Terminal to protect
+// interrupts a silent default." It's the piece of Understory to protect
 // above everything else, so that *low* means gentler answers and not just
 // warmer colours. Fathom, on seeing it: "This is the lantern, not the bonfire."
 //
