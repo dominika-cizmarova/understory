@@ -1,11 +1,15 @@
-# 🌲 Spore Terminal
+# 🌿 Understory
 
-_Working name. A forest for your terminal, with light in it._
+_A forest for your terminal, with light in it._
 
 A small, cozy setup for [Ghostty](https://ghostty.org) and
 [Claude Code](https://claude.com/claude-code): a dark forest behind your
 words, soft golden light, fireflies that breathe, and a shared **wave**
 that tells both you and your AI how you're doing.
+
+The understory is the living layer of a forest between the roots and the
+canopy: moss, ferns, fireflies. This is that layer for your terminal, under
+the apps, where the work happens.
 
 It began on a tired evening, when a terminal felt cold and a person wished
 for one that felt like home. It's kept small on purpose: a lantern, not a
@@ -44,7 +48,7 @@ You need macOS, [Ghostty](https://ghostty.org) 1.2+, [jq](https://jqlang.org),
 and optionally [Starship](https://starship.rs) for the golden prompt.
 
 ```sh
-git clone <this repo> && cd spore-terminal
+git clone <this repo> && cd understory
 ./install.sh
 ```
 
