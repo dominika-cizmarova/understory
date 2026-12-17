@@ -6,7 +6,7 @@
 
 add_newline = true
 format = """
-$fill
+${custom.line}
 $directory$git_branch$git_status
 $character"""
 
@@ -17,8 +17,12 @@ $character"""
 success_symbol = "[✦](bold #EBD090)"
 error_symbol = "[✦](bold #EBB46E)"
 
-[fill]
-symbol = "─"
-# Grey on purpose: bright enough for the shader to find, and the shader
-# adds the gold. In flow the line stays quiet grey.
+# The golden line: 60% of the width, leaving the right side quiet (room for
+# the parking lot later). Grey on purpose: bright enough for the shader to
+# find, and the shader adds the gold. In flow it stays quiet grey.
+[custom.line]
+command = 'n=$(( $(tput cols 2>/dev/null || echo 80) * 6 / 10 )); printf "─%.0s" $(seq 1 $n)'
+when = true
+shell = ["sh"]
 style = "#8a8a8a"
+format = "[$output]($style)"
