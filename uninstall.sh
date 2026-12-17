@@ -15,7 +15,7 @@ ZSHRC="$HOME/.zshrc"
 say()  { printf '🍂 %s\n' "$*"; }
 
 say "Removing links from $SPORE"
-for f in spore.conf glow.template.glsl forest.jpg wave waves.json starship.toml; do
+for f in spore.conf glow.template.glsl forest.jpg wave waves.json seed seeds-panel starship.toml; do
   [ -L "$SPORE/$f" ] && rm "$SPORE/$f"
 done
 rm -f "$SPORE"/glow-*.glsl "$SPORE/wave.conf"

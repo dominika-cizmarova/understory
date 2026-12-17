@@ -66,7 +66,7 @@ tmp="$(mktemp)"
 if [ -f "$STATE" ]; then
   jq --arg w "$state" '.wave = $w' "$STATE" > "$tmp"
 else
-  jq -n --arg w "$state" '{wave: $w, highlights: [], parked: []}' > "$tmp"
+  jq -n --arg w "$state" '{wave: $w, highlights: [], seeds: []}' > "$tmp"
 fi
 mv "$tmp" "$STATE"
 

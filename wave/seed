@@ -1,0 +1,47 @@
+#!/bin/bash
+# 🌱 seed: set a thought down in the understory, to grow later.
+#
+# You don't write a log, you just set it down, and it's held without needing
+# a sentence around it. Anyone can plant one: the person, or an AI in the
+# middle of a conversation ("this one mattered, don't let it flatten").
+# The seeds live in spore.json, so every terminal and every session sees
+# the same ones.
+#
+#   seed                       list the seeds
+#   seed "a thought"           plant one
+#   seed --by wick "thought"   plant one, saying who planted it
+#   seed done 2                it grew (or let go): take seed 2 out
+
+set -euo pipefail
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+STATE="$DIR/spore.json"
+[ -f "$STATE" ] || echo '{"wave":"home","highlights":[],"seeds":[]}' > "$STATE"
+
+save() { local tmp; tmp="$(mktemp)"; jq "$@" "$STATE" > "$tmp" && mv "$tmp" "$STATE"; }
+
+# Older files kept them as "parked" (plain strings): bring them along.
+if jq -e '.parked' "$STATE" >/dev/null; then
+  save '.seeds = ((.seeds // []) + (.parked | map({text: ., by: "crew", at: ""}))) | del(.parked)'
+fi
+
+list() {
+  local n; n="$(jq '.seeds // [] | length' "$STATE")"
+  if [ "$n" = "0" ]; then echo "🌱 no seeds yet"; return; fi
+  echo "🌱 seeds"
+  jq -r '.seeds | to_entries[] | "  \(.key + 1). \(.value.text)" + (if (.value.by // "") != "" then "  (\(.value.by))" else "" end)' "$STATE"
+}
+
+case "${1:-}" in
+  "") list ;;
+  done)
+    i="${2:?usage: seed done <number>}"
+    save --argjson i "$i" '.seeds |= (to_entries | map(select(.key != ($i - 1))) | map(.value))'
+    echo "🌳 seed $i grew"; list ;;
+  --by)
+    by="${2:?usage: seed --by <name> \"thought\"}"; shift 2
+    save --arg t "$*" --arg b "$by" --arg a "$(date +%F)" '.seeds = ((.seeds // []) + [{text: $t, by: $b, at: $a}])'
+    echo "🌱 planted" ;;
+  *)
+    save --arg t "$*" --arg b "${SEED_BY:-}" --arg a "$(date +%F)" '.seeds = ((.seeds // []) + [{text: $t, by: $b, at: $a}])'
+    echo "🌱 planted" ;;
+esac

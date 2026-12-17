@@ -74,6 +74,22 @@ wave low        # or home, or flow
 Then press **⌘⇧,** in Ghostty to see the light change. (The status line and
 the AI's context update on their own.)
 
+## Seeds
+
+A place to set a thought down without writing a sentence around it. It's
+held, and it doesn't get lost:
+
+```sh
+seed "look at the colours again"     # plant one
+seed --by wick "this one mattered"   # an AI can plant one too
+seed                                 # list them
+seed done 2                          # it grew (or you let it go)
+```
+
+For a quiet side panel, open a Ghostty split (**⌘D**) and run
+`seeds-panel`. It shows the wave and the seeds, and redraws by itself when
+they change, in every terminal and every session.
+
 ## Make it yours
 
 Every stage lives in [`wave/waves.json`](wave/waves.json): its emoji,
@@ -86,7 +102,7 @@ changes needed.
 ```
 install.sh, uninstall.sh
 ghostty/      spore.conf (forest, palette, tabs), glow.template.glsl, forest.jpg
-wave/         wave (the command), waves.json (the stages)
+wave/         wave, waves.json (the stages), seed, seeds-panel
 starship/     starship.toml (✦ and the golden line)
 statusline/   wave-segment.sh (for any status line), statusline.sh (a small one)
 claude-mod/   spore-wave: the Claude Code plugin that brings the wave to the AI

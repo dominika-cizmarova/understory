@@ -36,9 +36,9 @@ link() { keep "$2"; ln -sfn "$1" "$2"; }
 say "Linking the forest into $SPORE"
 mkdir -p "$SPORE"
 for f in spore.conf glow.template.glsl forest.jpg; do link "$REPO/ghostty/$f" "$SPORE/$f"; done
-for f in wave waves.json; do link "$REPO/wave/$f" "$SPORE/$f"; done
+for f in wave waves.json seed seeds-panel; do link "$REPO/wave/$f" "$SPORE/$f"; done
 link "$REPO/starship/starship.toml" "$SPORE/starship.toml"
-chmod +x "$REPO/wave/wave" "$REPO/statusline/"*.sh
+chmod +x "$REPO/wave/wave" "$REPO/wave/seed" "$REPO/wave/seeds-panel" "$REPO/statusline/"*.sh
 
 # 2. Ghostty: include the forest
 say "Ghostty"
@@ -89,24 +89,27 @@ else
   note "added a status line with the wave"
 fi
 
-# 5. zsh: the wave command, and the golden-line prompt in Ghostty only
+# 5. zsh: the wave and seed commands, and the golden-line prompt in Ghostty only.
+#    The marked block is rewritten each time, so updates reach you.
 say "zsh"
 touch "$ZSHRC"
 if grep -q '# >>> spore >>>' "$ZSHRC"; then
-  note "already set up"
+  sed -i.spore-tmp '/# >>> spore >>>/,/# <<< spore <<</d' "$ZSHRC" && rm -f "$ZSHRC.spore-tmp"
+  note "refreshed the marked block"
 else
   cp "$ZSHRC" "$ZSHRC.before-spore"
-  cat >> "$ZSHRC" <<'EOF'
-
-# >>> spore >>>  (added by spore install.sh; ./uninstall.sh removes it)
+  note "added the wave and seed commands and the Ghostty prompt"
+fi
+cat >> "$ZSHRC" <<'EOF2'
+# >>> spore >>>  (added by understory install.sh; ./uninstall.sh removes it)
 alias wave="$HOME/.config/ghostty/spore/wave"
+alias seed="$HOME/.config/ghostty/spore/seed"
+alias seeds-panel="$HOME/.config/ghostty/spore/seeds-panel"
 [[ "$TERM_PROGRAM" == "ghostty" ]] && command -v starship >/dev/null \
   && export STARSHIP_CONFIG="$HOME/.config/ghostty/spore/starship.toml"
 # <<< spore <<<
-EOF
-  note "added the wave command and the Ghostty prompt"
-  command -v starship >/dev/null || note "(the golden-line prompt needs Starship: brew install starship)"
-fi
+EOF2
+command -v starship >/dev/null || note "(the golden-line prompt needs Starship: brew install starship)"
 
 say "Done. Open a new Ghostty window, and a new Claude Code session for the mod."
 note "Turn the dial with: wave low | wave home | wave flow   (then ⌘⇧, in Ghostty)"
