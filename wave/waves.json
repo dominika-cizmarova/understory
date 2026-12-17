@@ -70,6 +70,28 @@
       "text": "#F3F7FA",
       "cursor": "#67E8F9",
       "context": "✨ Spore wave: flow. Deep work: crisp, dense, focused. Keep one line of warmth anyway; flow drifts toward cold by default."
+    },
+    "flame": {
+      "emoji": "🔥",
+      "label": "flame",
+      "color": "#FF9F5A",
+      "glow": {
+        "threshold": 0.32,
+        "strength": 0.9,
+        "spread": 2.0,
+        "tint": [
+          1.0,
+          0.7,
+          0.4
+        ],
+        "line": 0.9,
+        "frame": 0.8,
+        "fireflies": 0.6
+      },
+      "forest": 0.45,
+      "text": "#F5E6D0",
+      "cursor": "#FB923C",
+      "context": "🔥 Spore wave: flame (set by hand, on purpose). Intense, driven, burning hot. Match the pace, but be steady ground, not more fuel. Offer a pause gently, never push it."
     }
   }
 }

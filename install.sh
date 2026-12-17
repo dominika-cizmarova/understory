@@ -104,6 +104,7 @@ cat >> "$ZSHRC" <<'EOF2'
 # >>> spore >>>  (added by understory install.sh; ./uninstall.sh removes it)
 alias wave="$HOME/.config/ghostty/spore/wave"
 alias seed="$HOME/.config/ghostty/spore/seed"
+alias seeds="$HOME/.config/ghostty/spore/seed --list"
 alias seeds-panel="$HOME/.config/ghostty/spore/seeds-panel"
 [[ "$TERM_PROGRAM" == "ghostty" ]] && command -v starship >/dev/null \
   && export STARSHIP_CONFIG="$HOME/.config/ghostty/spore/starship.toml"

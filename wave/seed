@@ -7,7 +7,7 @@
 # The seeds live in spore.json, so every terminal and every session sees
 # the same ones.
 #
-#   seed                       list the seeds
+#   seeds                      list the seeds (seed with no words does too)
 #   seed "a thought"           plant one
 #   seed --by wick "thought"   plant one, saying who planted it
 #   seed done 2                it grew (or let go): take seed 2 out
@@ -24,15 +24,16 @@ if jq -e '.parked' "$STATE" >/dev/null; then
   save '.seeds = ((.seeds // []) + (.parked | map({text: ., by: "crew", at: ""}))) | del(.parked)'
 fi
 
+GOLD=$'\033[1;38;2;235;208;144m'; RESET=$'\033[0m'
 list() {
   local n; n="$(jq '.seeds // [] | length' "$STATE")"
-  if [ "$n" = "0" ]; then echo "🌱 no seeds yet"; return; fi
-  echo "🌱 seeds"
+  if [ "$n" = "0" ]; then printf '%s🌱 no seeds yet%s\n' "$GOLD" "$RESET"; return; fi
+  printf '%s🌱 seeds%s\n' "$GOLD" "$RESET"
   jq -r '.seeds | to_entries[] | "  \(.key + 1). \(.value.text)" + (if (.value.by // "") != "" then "  (\(.value.by))" else "" end)' "$STATE"
 }
 
 case "${1:-}" in
-  "") list ;;
+  ""|--list) list ;;
   done)
     i="${2:?usage: seed done <number>}"
     save --argjson i "$i" '.seeds |= (to_entries | map(select(.key != ($i - 1))) | map(.value))'

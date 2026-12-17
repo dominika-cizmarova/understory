@@ -34,6 +34,8 @@ bonfire.
   | 🍵 `home` | the tea, resting | MistWood gold, a light touch | slow down, keep balance |
   | ✨ `flow` | deep work | crisp and cool, almost no glow | be crisp, keep one line of warmth |
 
+  | 🔥 `flame` | intense, driven | warm and bright | be steady ground, not more fuel |
+
   The wave is **set by hand, on purpose**, by you or by the AI. Nothing
   guesses anyone's tiredness. It shows in Claude Code's status line, changes
   the light in Ghostty, and (through a small Claude Code plugin) reaches the
@@ -82,7 +84,7 @@ held, and it doesn't get lost:
 ```sh
 seed "look at the colours again"     # plant one
 seed --by wick "this one mattered"   # an AI can plant one too
-seed                                 # list them
+seeds                                # list them
 seed done 2                          # it grew (or you let it go)
 ```
 
