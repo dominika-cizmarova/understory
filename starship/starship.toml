@@ -11,19 +11,19 @@ $directory$git_branch$git_status
 $character"""
 
 # ✦ The star from Woodi's picture, in mistGold, where the prompt waits.
-# After a command that failed it turns warm amber, still a star, never a red
+# After a command that failed it turns ember, still a star, never a red
 # warning: a gentle "that didn't work", not an alarm.
 [character]
 success_symbol = "[✦](bold #EBD090)"
-error_symbol = "[✦](bold #EBB46E)"
+error_symbol = "[✦](bold #E8A877)"
 
 # The golden line: 60% of the width, leaving the right side quiet (room for
-# the parking lot later). Grey on purpose: bright enough for the shader to
-# find, and the shader adds the gold. In flow it stays quiet grey.
+# the seeds panel). Teal-grey, from the forest itself: bright enough for the shader to
+# find, and the shader adds the gold. In flow it stays quiet teal-grey.
 [custom.line]
 # Ask the terminal itself for its width (Starship runs this without one).
 command = 'c=$(stty size </dev/tty 2>/dev/null | cut -d" " -f2); n=$(( ${c:-80} * 6 / 10 )); printf "─%.0s" $(seq 1 $n)'
 when = true
 shell = ["sh"]
-style = "#8a8a8a"
+style = "#7E8F8B"
 format = "[$output]($style)"
