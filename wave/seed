@@ -11,7 +11,8 @@
 #   seeds fable                only the ones Fable planted (any name)
 #   seed "a thought"           plant one
 #   seed --by wick "thought"   plant one, saying who planted it
-#   seed done 2                it grew (or let go): take seed 2 out
+#   seed done 2                it grew: take seed 2 out
+#   seed drop 2                a mistake, or let go: take seed 2 out
 
 set -euo pipefail
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -42,11 +43,11 @@ list() {
 case "${1:-}" in
   "") list ;;
   --list) list "${2:-}" ;;
-  done)
-    i="${2:?usage: seed done <number>}"
+  done|drop)
+    i="${2:?usage: seed $1 <number>}"
     save --argjson i "$i" '.seeds |= (to_entries | map(select(.key != ($i - 1))) | map(.value))'
-    echo "🌳 seed $i grew"; list ;;
-  --by)
+    [ "$1" = done ] && echo "🌳 seed $i grew" || echo "🍂 seed $i let go"; list ;;
+  --by|-by)  # -by too: an easy slip of the finger shouldn't plant "-by" as a thought
     by="${2:?usage: seed --by <name> \"thought\"}"; shift 2
     save --arg t "$*" --arg b "$by" --arg a "$(date +%F)" '.seeds = ((.seeds // []) + [{text: $t, by: $b, at: $a}])'
     echo "🌱 planted" ;;

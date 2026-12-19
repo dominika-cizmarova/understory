@@ -40,6 +40,19 @@ for f in wave waves.json seed seeds-panel; do link "$REPO/wave/$f" "$SPORE/$f"; 
 link "$REPO/starship/starship.toml" "$SPORE/starship.toml"
 chmod +x "$REPO/wave/wave" "$REPO/wave/seed" "$REPO/wave/seeds-panel" "$REPO/statusline/"*.sh
 
+# 1b. Commands everywhere: tiny launchers in ~/.local/bin, so `wave` and
+#     `seed` also work in shells that don't read ~/.zshrc (like the one an AI
+#     assistant runs commands in).
+BIN="$HOME/.local/bin"
+mkdir -p "$BIN"
+for cmd in wave seed seeds-panel; do
+  printf '#!/bin/bash\nexec "$HOME/.config/ghostty/spore/%s" "$@"\n' "$cmd" > "$BIN/$cmd"
+  chmod +x "$BIN/$cmd"
+done
+printf '#!/bin/bash\nexec "$HOME/.config/ghostty/spore/seed" --list "$@"\n' > "$BIN/seeds"
+chmod +x "$BIN/seeds"
+case ":$PATH:" in *":$BIN:"*) ;; *) note "add ~/.local/bin to your PATH to use wave and seed outside zsh";; esac
+
 # 2. Ghostty: include the forest
 say "Ghostty"
 mkdir -p "$(dirname "$GHOSTTY_CONFIG")"

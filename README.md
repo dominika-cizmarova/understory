@@ -86,7 +86,8 @@ seed "look at the colours again"     # plant one
 seed --by wick "this one mattered"   # an AI can plant one too
 seeds                                # list them
 seeds fable                          # only the ones Fable planted
-seed done 2                          # it grew (or you let it go)
+seed done 2                          # it grew
+seed drop 2                          # a mistake, or let it go
 ```
 
 For a quiet side panel, open a Ghostty split (**⌘D**) and run
