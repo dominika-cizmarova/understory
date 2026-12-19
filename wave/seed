@@ -8,6 +8,7 @@
 # the same ones.
 #
 #   seeds                      list the seeds (seed with no words does too)
+#   seeds fable                only the ones Fable planted (any name)
 #   seed "a thought"           plant one
 #   seed --by wick "thought"   plant one, saying who planted it
 #   seed done 2                it grew (or let go): take seed 2 out
@@ -25,15 +26,22 @@ if jq -e '.parked' "$STATE" >/dev/null; then
 fi
 
 GOLD=$'\033[1;38;2;235;208;144m'; RESET=$'\033[0m'
+# One shared box: everyone sees every seed, and anyone can pick one up.
+# A name narrows the view; the numbers stay the box's own, so `seed done 3`
+# means the same seed whoever is looking.
 list() {
-  local n; n="$(jq '.seeds // [] | length' "$STATE")"
+  local who="${1:-}" n
+  n="$(jq --arg w "$who" '[.seeds // [] | .[] | select($w == "" or ((.by // "") | ascii_downcase) == ($w | ascii_downcase))] | length' "$STATE")"
   if [ "$n" = "0" ]; then printf '%s🌱 no seeds yet%s\n' "$GOLD" "$RESET"; return; fi
-  printf '%s🌱 seeds%s\n' "$GOLD" "$RESET"
-  jq -r '.seeds | to_entries[] | "  \(.key + 1). \(.value.text)" + (if (.value.by // "") != "" then "  (\(.value.by))" else "" end)' "$STATE"
+  printf '%s🌱 seeds%s\n' "$GOLD" "${who:+ · $who}$RESET"
+  jq -r --arg w "$who" '.seeds | to_entries[]
+    | select($w == "" or ((.value.by // "") | ascii_downcase) == ($w | ascii_downcase))
+    | "  \(.key + 1). \(.value.text)" + (if (.value.by // "") != "" then "  (\(.value.by))" else "" end)' "$STATE"
 }
 
 case "${1:-}" in
-  ""|--list) list ;;
+  "") list ;;
+  --list) list "${2:-}" ;;
   done)
     i="${2:?usage: seed done <number>}"
     save --argjson i "$i" '.seeds |= (to_entries | map(select(.key != ($i - 1))) | map(.value))'

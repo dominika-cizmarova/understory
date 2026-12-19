@@ -85,6 +85,7 @@ held, and it doesn't get lost:
 seed "look at the colours again"     # plant one
 seed --by wick "this one mattered"   # an AI can plant one too
 seeds                                # list them
+seeds fable                          # only the ones Fable planted
 seed done 2                          # it grew (or you let it go)
 ```
 
