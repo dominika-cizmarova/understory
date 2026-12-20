@@ -49,6 +49,14 @@ list() {
     | "  \(.key + 1). \(.value.text)" + (if (.value.by // "") != "" then "  (\(.value.by))" else "" end)' "$STATE"
 }
 
+# Guards: a number has to point at something that exists, or nothing
+# changes. (Without them, jq would quietly pad the file with empty entries.)
+num()  { [[ "$1" =~ ^[1-9][0-9]*$ ]] || { echo "\"$1\" isn't a number from 1 up" >&2; exit 1; }; }
+need() { num "$2"; jq -e --argjson i "$2" "$1" "$STATE" >/dev/null || { echo "$3 $2 doesn't exist" >&2; exit 1; }; }
+need_seed()   { need '.seeds // [] | .[$i - 1] != null' "$1" "seed"; }
+need_tree()   { need '.trees // [] | .[$i - 1] != null' "$1" "tree"; }
+need_branch() { num "$2"; jq -e --argjson t "$1" --argjson b "$2" '.trees[$t - 1].branches[$b - 1] != null' "$STATE" >/dev/null || { echo "branch $2 doesn't exist on tree $1" >&2; exit 1; }; }
+
 trees_list() {
   local n; n="$(jq '.trees // [] | length' "$STATE")"
   if [ "$n" = "0" ]; then printf '%s🌳 no trees yet%s  (seed grow <n> turns a seed into one)\n' "$GOLD" "$RESET"; return; fi
@@ -59,7 +67,6 @@ trees_list() {
 }
 tree_show() {
   local t="$1"
-  jq -e --argjson t "$t" '.trees[$t - 1]' "$STATE" >/dev/null || { echo "no tree $t" >&2; exit 1; }
   jq -r --argjson t "$t" --arg g "$GOLD" --arg r "$RESET" '.trees[$t - 1] as $x
     | "\($g)🌳 \($x.name)\($r)" + (if ($x.root // "") != "" then "  · root: \($x.root)" else "" end),
       ($x.branches | to_entries[] | "  \(.key + 1). \(if .value.done then "✓" else "○" end) \(.value.text)"),
@@ -72,14 +79,13 @@ case "${1:-}" in
     case "${2:-}" in
       "") trees_list ;;
       done|drop)
-        t="${3:?usage: trees $2 <number>}"
+        t="${3:?usage: trees $2 <number>}"; need_tree "$t"
         save --argjson t "$t" '.trees |= (to_entries | map(select(.key != ($t - 1))) | map(.value))'
         [ "$2" = done ] && echo "🍎 tree $t is complete" || echo "🍂 tree $t let go"; trees_list ;;
-      *) tree_show "$2" ;;
+      *) need_tree "$2"; tree_show "$2" ;;
     esac ;;
   grow)
-    i="${2:?usage: seed grow <seed number> [tree name]}"; shift 2
-    jq -e --argjson i "$i" '.seeds[$i - 1]' "$STATE" >/dev/null || { echo "no seed $i" >&2; exit 1; }
+    i="${2:?usage: seed grow <seed number> [tree name]}"; need_seed "$i"; shift 2
     save --argjson i "$i" --arg name "$*" --arg a "$(date +%F)" '
       .seeds[$i - 1] as $s
       | .trees = ((.trees // []) + [{name: (if $name != "" then $name else $s.text end), by: ($s.by // ""), at: $a, root: "", branches: (if $name != "" then [{text: $s.text, done: false}] else [] end)}])
@@ -87,10 +93,10 @@ case "${1:-}" in
     echo "🌳 seed $i grew into a tree"; trees_list ;;
   branch)
     t="${2:?usage: seed branch <tree> \"a step\" | seed branch <tree> done|drop <n>}"
-    jq -e --argjson t "$t" '.trees[$t - 1]' "$STATE" >/dev/null || { echo "no tree $t" >&2; exit 1; }
+    need_tree "$t"
     case "${3:-}" in
       done|drop)
-        b="${4:?usage: seed branch $t $3 <branch number>}"
+        b="${4:?usage: seed branch $t $3 <branch number>}"; need_branch "$t" "$b"
         if [ "$3" = done ]; then
           save --argjson t "$t" --argjson b "$b" '.trees[$t - 1].branches[$b - 1].done = true'
         else
@@ -98,16 +104,17 @@ case "${1:-}" in
         fi ;;
       *)
         shift 2
+        [ -n "$*" ] || { echo "usage: seed branch $t \"a step\"" >&2; exit 1; }
         save --argjson t "$t" --arg x "$*" '.trees[$t - 1].branches += [{text: $x, done: false}]' ;;
     esac
     tree_show "$t" ;;
   root)
-    t="${2:?usage: seed root <tree> <path>}"; r="${3:?usage: seed root <tree> <path>}"
+    t="${2:?usage: seed root <tree> <path>}"; need_tree "$t"; r="${3:?usage: seed root <tree> <path>}"
     save --argjson t "$t" --arg r "$r" '.trees[$t - 1].root = $r'
     tree_show "$t" ;;
   --list) list "${2:-}" ;;
   done|drop)
-    i="${2:?usage: seed $1 <number>}"
+    i="${2:?usage: seed $1 <number>}"; need_seed "$i"
     save --argjson i "$i" '.seeds |= (to_entries | map(select(.key != ($i - 1))) | map(.value))'
     [ "$1" = done ] && echo "🌳 seed $i grew" || echo "🍂 seed $i let go"; list ;;
   --by|-by)  # -by too: an easy slip of the finger shouldn't plant "-by" as a thought
