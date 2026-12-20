@@ -13,6 +13,15 @@
 #   seed --by wick "thought"   plant one, saying who planted it
 #   seed done 2                it grew: take seed 2 out
 #   seed drop 2                a mistake, or let go: take seed 2 out
+#
+# 🌳 When a seed gets big, it grows into a tree with branches:
+#   seed grow 3                seed 3 becomes a tree (it leaves the seed list)
+#   trees                      the trees and how far each has grown
+#   trees 1                    tree 1 with its branches (✓ done, ○ open)
+#   seed branch 1 "a step"     add a branch to tree 1
+#   seed branch 1 done 2       branch 2 grew (it stays, like a ring)
+#   seed root 1 path/to/CONCEPT.md   the tree's root: where its story lives
+#   trees done 1 / trees drop 1      the tree is complete / let it go
 
 set -euo pipefail
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -40,8 +49,62 @@ list() {
     | "  \(.key + 1). \(.value.text)" + (if (.value.by // "") != "" then "  (\(.value.by))" else "" end)' "$STATE"
 }
 
+trees_list() {
+  local n; n="$(jq '.trees // [] | length' "$STATE")"
+  if [ "$n" = "0" ]; then printf '%s🌳 no trees yet%s  (seed grow <n> turns a seed into one)\n' "$GOLD" "$RESET"; return; fi
+  printf '%s🌳 trees%s\n' "$GOLD" "$RESET"
+  jq -r '.trees | to_entries[] | .value as $t
+    | "  \(.key + 1). \($t.name)  (\([$t.branches[] | select(.done)] | length)/\($t.branches | length))"
+      + (if ($t.by // "") != "" then "  (\($t.by))" else "" end)' "$STATE"
+}
+tree_show() {
+  local t="$1"
+  jq -e --argjson t "$t" '.trees[$t - 1]' "$STATE" >/dev/null || { echo "no tree $t" >&2; exit 1; }
+  jq -r --argjson t "$t" --arg g "$GOLD" --arg r "$RESET" '.trees[$t - 1] as $x
+    | "\($g)🌳 \($x.name)\($r)" + (if ($x.root // "") != "" then "  · root: \($x.root)" else "" end),
+      ($x.branches | to_entries[] | "  \(.key + 1). \(if .value.done then "✓" else "○" end) \(.value.text)"),
+      (if ($x.branches | length) == 0 then "  (no branches yet: seed branch \($t) \"a step\")" else empty end)' "$STATE"
+}
+
 case "${1:-}" in
   "") list ;;
+  --trees)
+    case "${2:-}" in
+      "") trees_list ;;
+      done|drop)
+        t="${3:?usage: trees $2 <number>}"
+        save --argjson t "$t" '.trees |= (to_entries | map(select(.key != ($t - 1))) | map(.value))'
+        [ "$2" = done ] && echo "🍎 tree $t is complete" || echo "🍂 tree $t let go"; trees_list ;;
+      *) tree_show "$2" ;;
+    esac ;;
+  grow)
+    i="${2:?usage: seed grow <seed number> [tree name]}"; shift 2
+    jq -e --argjson i "$i" '.seeds[$i - 1]' "$STATE" >/dev/null || { echo "no seed $i" >&2; exit 1; }
+    save --argjson i "$i" --arg name "$*" --arg a "$(date +%F)" '
+      .seeds[$i - 1] as $s
+      | .trees = ((.trees // []) + [{name: (if $name != "" then $name else $s.text end), by: ($s.by // ""), at: $a, root: "", branches: (if $name != "" then [{text: $s.text, done: false}] else [] end)}])
+      | .seeds |= (to_entries | map(select(.key != ($i - 1))) | map(.value))'
+    echo "🌳 seed $i grew into a tree"; trees_list ;;
+  branch)
+    t="${2:?usage: seed branch <tree> \"a step\" | seed branch <tree> done|drop <n>}"
+    jq -e --argjson t "$t" '.trees[$t - 1]' "$STATE" >/dev/null || { echo "no tree $t" >&2; exit 1; }
+    case "${3:-}" in
+      done|drop)
+        b="${4:?usage: seed branch $t $3 <branch number>}"
+        if [ "$3" = done ]; then
+          save --argjson t "$t" --argjson b "$b" '.trees[$t - 1].branches[$b - 1].done = true'
+        else
+          save --argjson t "$t" --argjson b "$b" '.trees[$t - 1].branches |= (to_entries | map(select(.key != ($b - 1))) | map(.value))'
+        fi ;;
+      *)
+        shift 2
+        save --argjson t "$t" --arg x "$*" '.trees[$t - 1].branches += [{text: $x, done: false}]' ;;
+    esac
+    tree_show "$t" ;;
+  root)
+    t="${2:?usage: seed root <tree> <path>}"; r="${3:?usage: seed root <tree> <path>}"
+    save --argjson t "$t" --arg r "$r" '.trees[$t - 1].root = $r'
+    tree_show "$t" ;;
   --list) list "${2:-}" ;;
   done|drop)
     i="${2:?usage: seed $1 <number>}"

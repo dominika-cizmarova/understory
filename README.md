@@ -90,8 +90,23 @@ seed done 2                          # it grew
 seed drop 2                          # a mistake, or let it go
 ```
 
+When a seed gets big, it grows into a tree with branches. The seed list
+stays short, and the tree holds the steps:
+
+```sh
+seed grow 3                          # seed 3 becomes a 🌳 tree
+trees                                # the trees, and how far each has grown
+trees 1                              # tree 1: ✓ done branches stay, like rings
+seed branch 1 "a step"               # add a branch
+seed branch 1 done 2                 # branch 2 grew
+seed root 1 docs/CONCEPT.md          # where the tree's story lives
+```
+
+It's one shared box: different conversations and different people can grow
+the same trees, because topics overlap more than you'd expect.
+
 For a quiet side panel, open a Ghostty split (**⌘D**) and run
-`seeds-panel`. It shows the wave and the seeds, and redraws by itself when
+`seeds-panel`. It shows the wave, the trees and the seeds, and redraws by itself when
 they change, in every terminal and every session.
 
 ## Make it yours

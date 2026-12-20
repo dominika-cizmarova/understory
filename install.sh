@@ -50,7 +50,8 @@ for cmd in wave seed seeds-panel; do
   chmod +x "$BIN/$cmd"
 done
 printf '#!/bin/bash\nexec "$HOME/.config/ghostty/spore/seed" --list "$@"\n' > "$BIN/seeds"
-chmod +x "$BIN/seeds"
+printf '#!/bin/bash\nexec "$HOME/.config/ghostty/spore/seed" --trees "$@"\n' > "$BIN/trees"
+chmod +x "$BIN/seeds" "$BIN/trees"
 case ":$PATH:" in *":$BIN:"*) ;; *) note "add ~/.local/bin to your PATH to use wave and seed outside zsh";; esac
 
 # 2. Ghostty: include the forest
@@ -118,6 +119,7 @@ cat >> "$ZSHRC" <<'EOF2'
 alias wave="$HOME/.config/ghostty/spore/wave"
 alias seed="$HOME/.config/ghostty/spore/seed"
 alias seeds="$HOME/.config/ghostty/spore/seed --list"
+alias trees="$HOME/.config/ghostty/spore/seed --trees"
 alias seeds-panel="$HOME/.config/ghostty/spore/seeds-panel"
 [[ "$TERM_PROGRAM" == "ghostty" ]] && command -v starship >/dev/null \
   && export STARSHIP_CONFIG="$HOME/.config/ghostty/spore/starship.toml"

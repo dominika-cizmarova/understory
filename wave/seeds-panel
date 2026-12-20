@@ -15,6 +15,19 @@ draw() {
   wave="$(jq -r '.wave // ""' "$STATE" 2>/dev/null)"
   stage="$(jq -r --arg w "$wave" '(.aliases[$w] // $w) as $k | .states[$k] | "\(.emoji) \(.label)"' "$WAVES" 2>/dev/null)"
   printf '\n  %s%s%s\n\n' "$GOLD" "${stage:-🌊}" "$RESET"
+  local trees; trees="$(jq '.trees // [] | length' "$STATE" 2>/dev/null || echo 0)"
+  if [ "$trees" != "0" ]; then
+    printf '  %s🌳 trees%s\n\n' "$GOLD" "$RESET"
+    jq -r '.trees[] | "\(.name)\t\([.branches[] | select(.done)] | length)/\(.branches | length)"' "$STATE" | nl -w2 -s'. ' |
+      while IFS=$'\t' read -r name prog; do
+        first=1
+        while IFS= read -r line; do
+          if [ "$first" = 1 ]; then printf '  %s  %s%s%s\n' "$line" "$DIM" "$prog" "$RESET"; first=0
+          else printf '      %s\n' "$line"; fi
+        done < <(printf '%s\n' "$name" | fold -s -w $((cols - 12)))
+      done
+    echo
+  fi
   printf '  %s🌱 seeds%s\n\n' "$GOLD" "$RESET"
   local n; n="$(jq '.seeds // [] | length' "$STATE" 2>/dev/null || echo 0)"
   if [ "$n" = "0" ]; then
@@ -26,7 +39,7 @@ draw() {
       echo
     done
   fi
-  printf '\n  %sseed "a thought"  ·  seed done 2%s\n' "$DIM" "$RESET"
+  printf '\n  %sseed "a thought"  ·  seed done 2  ·  seed grow 2%s\n' "$DIM" "$RESET"
 }
 
 stamp() { stat -f '%m' "$STATE" "$WAVES" 2>/dev/null | tr '\n' ' '; }

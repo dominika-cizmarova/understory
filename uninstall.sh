@@ -19,7 +19,7 @@ for f in spore.conf glow.template.glsl forest.jpg wave waves.json seed seeds-pan
   [ -L "$SPORE/$f" ] && rm "$SPORE/$f"
 done
 rm -f "$SPORE"/glow-*.glsl "$SPORE/wave.conf"
-for cmd in wave seed seeds seeds-panel; do
+for cmd in wave seed seeds trees seeds-panel; do
   grep -q "config/ghostty/spore" "$HOME/.local/bin/$cmd" 2>/dev/null && rm -f "$HOME/.local/bin/$cmd"
 done
 
