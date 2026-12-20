@@ -82,32 +82,41 @@ A place to set a thought down without writing a sentence around it. It's
 held, and it doesn't get lost:
 
 ```sh
-seed "look at the colours again"     # plant one
-seed --by wick "this one mattered"   # an AI can plant one too
-seeds                                # list them
+seed look at the colours again?      # plant one (quotes optional, ? is fine)
+seed --by wick this one mattered     # say who planted it (--wick works too)
+seeds                                # the list (long ones shortened)
+seeds 3                              # seed 3 in full
 seeds fable                          # only the ones Fable planted
-seed done 2                          # it grew
-seed drop 2                          # a mistake, or let it go
+seed 3 edit better words             # rewrite it
+seed 3 done                          # it grew
+seed 3 drop                          # a mistake, or let it go
 ```
 
 When a seed gets big, it grows into a tree with branches. The seed list
 stays short, and the tree holds the steps:
 
 ```sh
-seed grow 3                          # seed 3 becomes a 🌳 tree
+seed 3 grow Short Name               # seed 3 becomes a 🌳 tree (2–3 word names read best)
 trees                                # the trees, and how far each has grown
-trees 1                              # tree 1: ✓ done branches stay, like rings
-seed branch 1 "a step"               # add a branch
-seed branch 1 done 2                 # branch 2 grew
-seed root 1 docs/CONCEPT.md          # where the tree's story lives
+tree 2                               # tree 2: ✓ done branches stay, like rings
+tree 2 branch a step                 # add a branch
+tree 2 done 3                        # branch 3 grew
+tree 2 undo 3                        # not really done after all
+tree 2 root docs/CONCEPT.md          # where the tree's story lives
+tree 2 name Better Name              # rename it
 ```
+
+The words go in the order a sentence would: the thing, its number, what
+happens. (If you already have the classic `tree` folder tool, it's left
+alone, and `trees 2` does the same.)
 
 It's one shared box: different conversations and different people can grow
 the same trees, because topics overlap more than you'd expect.
 
 For a quiet side panel, open a Ghostty split (**⌘D**) and run
-`seeds-panel`. It shows the wave, the trees and the seeds, and redraws by itself when
-they change, in every terminal and every session.
+`seeds-panel`. It shows the wave, the trees and the seeds, and redraws by
+itself when they change, in every terminal and every session. **q** or
+**Esc** closes it.
 
 ## Make it yours
 

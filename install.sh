@@ -52,6 +52,14 @@ done
 printf '#!/bin/bash\nexec "$HOME/.config/ghostty/spore/seed" --list "$@"\n' > "$BIN/seeds"
 printf '#!/bin/bash\nexec "$HOME/.config/ghostty/spore/seed" --trees "$@"\n' > "$BIN/trees"
 chmod +x "$BIN/seeds" "$BIN/trees"
+# `tree 2` reads best, but many people have the classic `tree` folder tool.
+# Only add ours if there's no other `tree`; `trees 2` always works.
+if [ -f "$BIN/tree" ] && grep -q "config/ghostty/spore" "$BIN/tree"; then OUR_TREE=1
+elif command -v tree >/dev/null 2>&1; then OUR_TREE=0; note "you already have a 'tree' command, so it's left alone: use 'trees 2' for tree 2"
+else OUR_TREE=1; fi
+if [ "$OUR_TREE" = 1 ]; then
+  printf '#!/bin/bash\nexec "$HOME/.config/ghostty/spore/seed" --trees "$@"\n' > "$BIN/tree"; chmod +x "$BIN/tree"
+fi
 case ":$PATH:" in *":$BIN:"*) ;; *) note "add ~/.local/bin to your PATH to use wave and seed outside zsh";; esac
 
 # 2. Ghostty: include the forest
@@ -116,10 +124,14 @@ else
 fi
 cat >> "$ZSHRC" <<'EOF2'
 # >>> spore >>>  (added by understory install.sh; ./uninstall.sh removes it)
+# noglob: so a thought can end with "?" or hold a "*" (zsh would treat them
+# as file patterns and refuse the line before seed ever saw it)
 alias wave="$HOME/.config/ghostty/spore/wave"
-alias seed="$HOME/.config/ghostty/spore/seed"
-alias seeds="$HOME/.config/ghostty/spore/seed --list"
-alias trees="$HOME/.config/ghostty/spore/seed --trees"
+alias seed="noglob $HOME/.config/ghostty/spore/seed"
+alias seeds="noglob $HOME/.config/ghostty/spore/seed --list"
+alias trees="noglob $HOME/.config/ghostty/spore/seed --trees"
+[[ "$(whence -p tree 2>/dev/null)" == "$HOME/.local/bin/tree" ]] \
+  && alias tree="noglob $HOME/.config/ghostty/spore/seed --trees"
 alias seeds-panel="$HOME/.config/ghostty/spore/seeds-panel"
 [[ "$TERM_PROGRAM" == "ghostty" ]] && command -v starship >/dev/null \
   && export STARSHIP_CONFIG="$HOME/.config/ghostty/spore/starship.toml"

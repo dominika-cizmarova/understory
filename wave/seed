@@ -7,21 +7,29 @@
 # The seeds live in spore.json, so every terminal and every session sees
 # the same ones.
 #
-#   seeds                      list the seeds (seed with no words does too)
-#   seeds fable                only the ones Fable planted (any name)
-#   seed "a thought"           plant one
-#   seed --by wick "thought"   plant one, saying who planted it
-#   seed done 2                it grew: take seed 2 out
-#   seed drop 2                a mistake, or let go: take seed 2 out
+# Seeds: the short list
+#   seed a thought             plant one (quotes optional; ? and * are fine)
+#   seed --by wick a thought   plant one, saying who planted it (-- wick works too)
+#   seeds                      the list (long ones shortened)
+#   seeds 3                    seed 3 in full
+#   seeds woodi                only the ones Woodi planted (any name)
+#   seed 3 done                it grew: take it out        (seed done 3 works too)
+#   seed 3 drop                a mistake, or let go        (seed drop 3 works too)
+#   seed 3 grow Short Name     seed 3 grows into a tree    (seed grow 3 … works too)
+#   seed 3 edit better words   rewrite seed 3 (it keeps its place and planter)
 #
-# 🌳 When a seed gets big, it grows into a tree with branches:
-#   seed grow 3                seed 3 becomes a tree (it leaves the seed list)
+# 🌳 Trees: when a seed gets big
 #   trees                      the trees and how far each has grown
-#   trees 1                    tree 1 with its branches (✓ done, ○ open)
-#   seed branch 1 "a step"     add a branch to tree 1
-#   seed branch 1 done 2       branch 2 grew (it stays, like a ring)
-#   seed root 1 path/to/CONCEPT.md   the tree's root: where its story lives
-#   trees done 1 / trees drop 1      the tree is complete / let it go
+#   tree 2                     tree 2 with its branches (✓ done, ○ open)
+#   tree 2 branch a step       add a branch
+#   tree 2 done 3              branch 3 grew (it stays, like a ring)
+#   tree 2 undo 3              not really done after all: back to ○
+#   tree 2 drop 3              take branch 3 away
+#   tree 2 root path/to/CONCEPT.md   where the tree's story lives
+#   tree 2 name Short Name     rename it (2–3 words read best)
+#   trees done 2 / trees drop 2      the whole tree is complete / let it go
+#
+# Words in the order a sentence would put them: thing, number, what happens.
 
 set -euo pipefail
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -35,93 +43,141 @@ if jq -e '.parked' "$STATE" >/dev/null; then
   save '.seeds = ((.seeds // []) + (.parked | map({text: ., by: "crew", at: ""}))) | del(.parked)'
 fi
 
-GOLD=$'\033[1;38;2;235;208;144m'; RESET=$'\033[0m'
+GOLD=$'\033[1;38;2;235;208;144m'; NUM=$'\033[38;2;235;208;144m'; DIM=$'\033[2m'; RESET=$'\033[0m'
+SHORT=72   # a list line longer than this is shortened; `seeds 3` shows it whole
+
+# Guards: a number has to point at something that exists, or nothing
+# changes. (Without them, jq would quietly pad the file with empty entries.)
+isnum() { [[ "${1:-}" =~ ^[1-9][0-9]*$ ]]; }
+num()   { isnum "$1" || { echo "\"$1\" isn't a number from 1 up" >&2; exit 1; }; }
+need()  { num "$2"; jq -e --argjson i "$2" "$1" "$STATE" >/dev/null || { echo "$3 $2 doesn't exist" >&2; exit 1; }; }
+need_seed()   { need '.seeds // [] | .[$i - 1] != null' "$1" "seed"; }
+need_tree()   { need '.trees // [] | .[$i - 1] != null' "$1" "tree"; }
+need_branch() { num "$2"; jq -e --argjson t "$1" --argjson b "$2" '.trees[$t - 1].branches[$b - 1] != null' "$STATE" >/dev/null || { echo "branch $2 doesn't exist on tree $1" >&2; exit 1; }; }
+
 # One shared box: everyone sees every seed, and anyone can pick one up.
-# A name narrows the view; the numbers stay the box's own, so `seed done 3`
-# means the same seed whoever is looking.
+# A name narrows the view; the numbers stay the box's own, so `seed 3 done`
+# means the same seed whoever is looking. Long seeds are shortened in the
+# list, because a wall of text makes nobody want to read even one of them.
 list() {
   local who="${1:-}" n
   n="$(jq --arg w "$who" '[.seeds // [] | .[] | select($w == "" or ((.by // "") | ascii_downcase) == ($w | ascii_downcase))] | length' "$STATE")"
   if [ "$n" = "0" ]; then printf '%s🌱 no seeds yet%s\n' "$GOLD" "$RESET"; return; fi
   printf '%s🌱 seeds%s\n' "$GOLD" "${who:+ · $who}$RESET"
-  jq -r --arg w "$who" '.seeds | to_entries[]
+  jq -r --arg w "$who" --argjson max "$SHORT" --arg n "$NUM" --arg d "$DIM" --arg r "$RESET" '.seeds | to_entries[]
     | select($w == "" or ((.value.by // "") | ascii_downcase) == ($w | ascii_downcase))
-    | "  \(.key + 1). \(.value.text)" + (if (.value.by // "") != "" then "  (\(.value.by))" else "" end)' "$STATE"
+    | .value.text as $t
+    | "  \($n)\(.key + 1).\($r) " + (if ($t | length) > $max then ($t[0:$max - 1] + "…") else $t end)
+      + (if (.value.by // "") != "" then "  \($d)\(.value.by)\($r)" else "" end)' "$STATE"
 }
-
-# Guards: a number has to point at something that exists, or nothing
-# changes. (Without them, jq would quietly pad the file with empty entries.)
-num()  { [[ "$1" =~ ^[1-9][0-9]*$ ]] || { echo "\"$1\" isn't a number from 1 up" >&2; exit 1; }; }
-need() { num "$2"; jq -e --argjson i "$2" "$1" "$STATE" >/dev/null || { echo "$3 $2 doesn't exist" >&2; exit 1; }; }
-need_seed()   { need '.seeds // [] | .[$i - 1] != null' "$1" "seed"; }
-need_tree()   { need '.trees // [] | .[$i - 1] != null' "$1" "tree"; }
-need_branch() { num "$2"; jq -e --argjson t "$1" --argjson b "$2" '.trees[$t - 1].branches[$b - 1] != null' "$STATE" >/dev/null || { echo "branch $2 doesn't exist on tree $1" >&2; exit 1; }; }
-
+seed_show() {
+  need_seed "$1"
+  jq -r --argjson i "$1" --arg g "$GOLD" --arg d "$DIM" --arg r "$RESET" '.seeds[$i - 1] as $s
+    | "\($g)🌱 seed \($i)\($r)", "  \($s.text)",
+      (if ($s.by // "") != "" or ($s.at // "") != "" then "  \($d)\([$s.by, $s.at] | map(select(. != null and . != "")) | join(" · "))\($r)" else empty end)' "$STATE"
+}
 trees_list() {
   local n; n="$(jq '.trees // [] | length' "$STATE")"
-  if [ "$n" = "0" ]; then printf '%s🌳 no trees yet%s  (seed grow <n> turns a seed into one)\n' "$GOLD" "$RESET"; return; fi
+  if [ "$n" = "0" ]; then printf '%s🌳 no trees yet%s  (seed 3 grow Short Name turns a seed into one)\n' "$GOLD" "$RESET"; return; fi
   printf '%s🌳 trees%s\n' "$GOLD" "$RESET"
-  jq -r '.trees | to_entries[] | .value as $t
-    | "  \(.key + 1). \($t.name)  (\([$t.branches[] | select(.done)] | length)/\($t.branches | length))"
-      + (if ($t.by // "") != "" then "  (\($t.by))" else "" end)' "$STATE"
+  jq -r --arg n "$NUM" --arg d "$DIM" --arg r "$RESET" '.trees | to_entries[] | .value as $t
+    | "  \($n)\(.key + 1).\($r) \($t.name)  \($d)\([$t.branches[] | select(.done)] | length)/\($t.branches | length)\($r)"
+      + (if ($t.by // "") != "" then "  \($d)\($t.by)\($r)" else "" end)' "$STATE"
 }
 tree_show() {
   local t="$1"
-  jq -r --argjson t "$t" --arg g "$GOLD" --arg r "$RESET" '.trees[$t - 1] as $x
-    | "\($g)🌳 \($x.name)\($r)" + (if ($x.root // "") != "" then "  · root: \($x.root)" else "" end),
-      ($x.branches | to_entries[] | "  \(.key + 1). \(if .value.done then "✓" else "○" end) \(.value.text)"),
-      (if ($x.branches | length) == 0 then "  (no branches yet: seed branch \($t) \"a step\")" else empty end)' "$STATE"
+  jq -r --argjson t "$t" --arg g "$GOLD" --arg n "$NUM" --arg d "$DIM" --arg r "$RESET" '.trees[$t - 1] as $x
+    | "\($g)🌳 \($x.name)\($r)" + (if ($x.root // "") != "" then "  \($d)root: \($x.root)\($r)" else "" end),
+      ($x.branches | to_entries[] | "  \($n)\(.key + 1).\($r) \(if .value.done then "✓" else "○" end) \(.value.text)"),
+      (if ($x.branches | length) == 0 then "  \($d)(no branches yet: tree \($t) branch a step)\($r)" else empty end)' "$STATE"
 }
+plant() { # plant <by> <text…>
+  local by="$1"; shift
+  [ -n "$*" ] || { echo 'usage: seed a thought' >&2; exit 1; }
+  save --arg t "$*" --arg b "$by" --arg a "$(date +%F)" '.seeds = ((.seeds // []) + [{text: $t, by: $b, at: $a}])'
+  echo "🌱 planted"
+}
+remove_seed() { # remove_seed done|drop <n>
+  need_seed "$2"
+  save --argjson i "$2" '.seeds |= (to_entries | map(select(.key != ($i - 1))) | map(.value))'
+  [ "$1" = done ] && echo "🌳 seed $2 grew" || echo "🍂 seed $2 let go"
+  list
+}
+grow() { # grow <seed n> [tree name…]
+  local i="$1"; shift; need_seed "$i"
+  local name="$*" text; text="$(jq -r --argjson i "$i" '.seeds[$i - 1].text' "$STATE")"
+  # A tree's name should be short: the tree list holds the complexity, so
+  # its names stay clean. Without a name, take the seed's first three words.
+  [ -n "$name" ] || name="$(printf '%s' "$text" | awk '{ out=$1; for (k=2; k<=3 && k<=NF; k++) out=out" "$k; print out }')"
+  save --argjson i "$i" --arg name "$name" --arg a "$(date +%F)" '
+    .seeds[$i - 1] as $s
+    | .trees = ((.trees // []) + [{name: $name, by: ($s.by // ""), at: $a, root: "", branches: [{text: $s.text, done: false}]}])
+    | .seeds |= (to_entries | map(select(.key != ($i - 1))) | map(.value))'
+  echo "🌳 seed $i grew into a tree: $name"
+  [ -n "$*" ] || echo "   (rename it with: tree $(jq '.trees | length' "$STATE") name Short Name)"
+  trees_list
+}
+tree_cmd() { # tree_cmd <tree n> <verb> [args…]
+  local t="$1" verb="${2:-}"; need_tree "$t"
+  case "$verb" in
+    "") ;;
+    branch) shift 2; [ -n "$*" ] || { echo "usage: tree $t branch a step" >&2; exit 1; }
+      save --argjson t "$t" --arg x "$*" '.trees[$t - 1].branches += [{text: $x, done: false}]' ;;
+    done|undo) need_branch "$t" "${3:-}"
+      save --argjson t "$t" --argjson b "$3" --argjson v "$([ "$verb" = done ] && echo true || echo false)" '.trees[$t - 1].branches[$b - 1].done = $v' ;;
+    drop) need_branch "$t" "${3:-}"
+      save --argjson t "$t" --argjson b "$3" '.trees[$t - 1].branches |= (to_entries | map(select(.key != ($b - 1))) | map(.value))' ;;
+    root) [ -n "${3:-}" ] || { echo "usage: tree $t root path/to/CONCEPT.md" >&2; exit 1; }
+      save --argjson t "$t" --arg r "$3" '.trees[$t - 1].root = $r' ;;
+    name) shift 2; [ -n "$*" ] || { echo "usage: tree $t name Short Name" >&2; exit 1; }
+      save --argjson t "$t" --arg x "$*" '.trees[$t - 1].name = $x' ;;
+    *) echo "tree $t: unknown \"$verb\" (branch, done, undo, drop, root, name)" >&2; exit 1 ;;
+  esac
+  tree_show "$t"
+}
+
+# Words in the natural order come first: `seed 3 done`, `tree 2 done 3`.
+# The older order (`seed done 3`, `seed branch 2 done 3`) still works.
+a1="${1:-}"; a2="${2:-}"
+if isnum "$a1" && [[ "$a2" =~ ^(done|drop|grow|edit)$ ]]; then
+  if [[ "$a2" =~ ^(done|drop)$ ]] && [ -n "${3:-}" ]; then
+    echo "seed $a1 $a2 takes no more words. Did you mean: tree $a1 $a2 ${3}?" >&2; exit 1
+  fi
+  set -- "$a2" "$a1" "${@:3}"
+fi
 
 case "${1:-}" in
   "") list ;;
-  --trees)
+  --list)
+    if isnum "${2:-}"; then seed_show "$2"; else list "${2:-}"; fi ;;
+  --trees) # `trees …` and `tree …`
     case "${2:-}" in
       "") trees_list ;;
       done|drop)
         t="${3:?usage: trees $2 <number>}"; need_tree "$t"
         save --argjson t "$t" '.trees |= (to_entries | map(select(.key != ($t - 1))) | map(.value))'
         [ "$2" = done ] && echo "🍎 tree $t is complete" || echo "🍂 tree $t let go"; trees_list ;;
-      *) need_tree "$2"; tree_show "$2" ;;
+      *) shift; tree_cmd "$@" ;;
     esac ;;
-  grow)
-    i="${2:?usage: seed grow <seed number> [tree name]}"; need_seed "$i"; shift 2
-    save --argjson i "$i" --arg name "$*" --arg a "$(date +%F)" '
-      .seeds[$i - 1] as $s
-      | .trees = ((.trees // []) + [{name: (if $name != "" then $name else $s.text end), by: ($s.by // ""), at: $a, root: "", branches: (if $name != "" then [{text: $s.text, done: false}] else [] end)}])
-      | .seeds |= (to_entries | map(select(.key != ($i - 1))) | map(.value))'
-    echo "🌳 seed $i grew into a tree"; trees_list ;;
-  branch)
-    t="${2:?usage: seed branch <tree> \"a step\" | seed branch <tree> done|drop <n>}"
-    need_tree "$t"
+  done|drop) remove_seed "$1" "${2:?usage: seed 3 $1}" ;;
+  grow) shift; grow "${1:?usage: seed 3 grow Short Name}" "${@:2}" ;;
+  edit)
+    i="${2:?usage: seed 3 edit better words}"; need_seed "$i"; shift 2
+    [ -n "$*" ] || { echo "usage: seed $i edit better words" >&2; exit 1; }
+    save --argjson i "$i" --arg t "$*" '.seeds[$i - 1].text = $t'
+    seed_show "$i" ;;
+  branch) # older form: seed branch <tree> "step" | seed branch <tree> done|undo|drop <n>
+    t="${2:?usage: tree 2 branch a step}"
     case "${3:-}" in
-      done|drop)
-        b="${4:?usage: seed branch $t $3 <branch number>}"; need_branch "$t" "$b"
-        if [ "$3" = done ]; then
-          save --argjson t "$t" --argjson b "$b" '.trees[$t - 1].branches[$b - 1].done = true'
-        else
-          save --argjson t "$t" --argjson b "$b" '.trees[$t - 1].branches |= (to_entries | map(select(.key != ($b - 1))) | map(.value))'
-        fi ;;
-      *)
-        shift 2
-        [ -n "$*" ] || { echo "usage: seed branch $t \"a step\"" >&2; exit 1; }
-        save --argjson t "$t" --arg x "$*" '.trees[$t - 1].branches += [{text: $x, done: false}]' ;;
-    esac
-    tree_show "$t" ;;
-  root)
-    t="${2:?usage: seed root <tree> <path>}"; need_tree "$t"; r="${3:?usage: seed root <tree> <path>}"
-    save --argjson t "$t" --arg r "$r" '.trees[$t - 1].root = $r'
-    tree_show "$t" ;;
-  --list) list "${2:-}" ;;
-  done|drop)
-    i="${2:?usage: seed $1 <number>}"; need_seed "$i"
-    save --argjson i "$i" '.seeds |= (to_entries | map(select(.key != ($i - 1))) | map(.value))'
-    [ "$1" = done ] && echo "🌳 seed $i grew" || echo "🍂 seed $i let go"; list ;;
-  --by|-by)  # -by too: an easy slip of the finger shouldn't plant "-by" as a thought
-    by="${2:?usage: seed --by <name> \"thought\"}"; shift 2
-    save --arg t "$*" --arg b "$by" --arg a "$(date +%F)" '.seeds = ((.seeds // []) + [{text: $t, by: $b, at: $a}])'
-    echo "🌱 planted" ;;
-  *)
-    save --arg t "$*" --arg b "${SEED_BY:-}" --arg a "$(date +%F)" '.seeds = ((.seeds // []) + [{text: $t, by: $b, at: $a}])'
-    echo "🌱 planted" ;;
+      done|undo|drop|root|name) tree_cmd "$t" "${@:3}" ;;
+      *) tree_cmd "$t" branch "${@:3}" ;;
+    esac ;;
+  root) tree_cmd "${2:?usage: tree 2 root path}" root "${3:-}" ;;
+  --by|-by|--|—)
+    by="${2:?usage: seed --by <name> a thought}"; shift 2
+    plant "$by" "$@" ;;
+  --?*) # --Woodi a thought: the name stuck to the dashes
+    by="${1#--}"; shift
+    plant "$by" "$@" ;;
+  *) plant "${SEED_BY:-}" "$@" ;;
 esac
