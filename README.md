@@ -90,6 +90,7 @@ seeds fable                          # only the ones Fable planted
 seed 3 edit better words             # rewrite it
 seed 3 done                          # it grew
 seed 3 drop                          # a mistake, or let it go
+seed undo                            # bring back the last one taken out
 ```
 
 When a seed gets big, it grows into a tree with branches. The seed list
@@ -104,6 +105,7 @@ tree 2 done 3                        # branch 3 grew
 tree 2 undo 3                        # not really done after all
 tree 2 root docs/CONCEPT.md          # where the tree's story lives
 tree 2 name Better Name              # rename it
+tree 2 take 5 8                      # seeds 5 and 8 become branches of tree 2
 ```
 
 The words go in the order a sentence would: the thing, its number, what

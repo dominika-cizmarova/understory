@@ -17,6 +17,7 @@
 #   seed 3 drop                a mistake, or let go        (seed drop 3 works too)
 #   seed 3 grow Short Name     seed 3 grows into a tree    (seed grow 3 … works too)
 #   seed 3 edit better words   rewrite seed 3 (it keeps its place and planter)
+#   seed undo                  bring back the seed you last took out, in its place
 #
 # 🌳 Trees: when a seed gets big
 #   trees                      the trees and how far each has grown
@@ -27,6 +28,7 @@
 #   tree 2 drop 3              take branch 3 away
 #   tree 2 root path/to/CONCEPT.md   where the tree's story lives
 #   tree 2 name Short Name     rename it (2–3 words read best)
+#   tree 2 take 5 8            seeds 5 and 8 move into tree 2 as branches
 #   trees done 2 / trees drop 2      the whole tree is complete / let it go
 #
 # Words in the order a sentence would put them: thing, number, what happens.
@@ -99,7 +101,9 @@ plant() { # plant <by> <text…>
 }
 remove_seed() { # remove_seed done|drop <n>
   need_seed "$2"
-  save --argjson i "$2" '.seeds |= (to_entries | map(select(.key != ($i - 1))) | map(.value))'
+  # Keep the last one taken out, so a wrong number is one `seed undo` away.
+  save --argjson i "$2" '.last_removed = {seed: .seeds[$i - 1], at: ($i - 1)}
+    | .seeds |= (to_entries | map(select(.key != ($i - 1))) | map(.value))'
   [ "$1" = done ] && echo "🌳 seed $2 grew" || echo "🍂 seed $2 let go"
   list
 }
@@ -129,9 +133,15 @@ tree_cmd() { # tree_cmd <tree n> <verb> [args…]
       save --argjson t "$t" --argjson b "$3" '.trees[$t - 1].branches |= (to_entries | map(select(.key != ($b - 1))) | map(.value))' ;;
     root) [ -n "${3:-}" ] || { echo "usage: tree $t root path/to/CONCEPT.md" >&2; exit 1; }
       save --argjson t "$t" --arg r "$3" '.trees[$t - 1].root = $r' ;;
+    take) shift 2; [ $# -gt 0 ] || { echo "usage: tree $t take 5 8" >&2; exit 1; }
+      for i in "$@"; do need_seed "$i"; done
+      # All at once, in the order given, so taking one doesn't shift the next.
+      save --argjson t "$t" --argjson ids "[$(IFS=,; echo "$*")]" '
+        .trees[$t - 1].branches += [$ids[] as $i | {text: .seeds[$i - 1].text, done: false}]
+        | .seeds |= (to_entries | map(select((.key + 1) as $k | $ids | index($k) | not)) | map(.value))' ;;
     name) shift 2; [ -n "$*" ] || { echo "usage: tree $t name Short Name" >&2; exit 1; }
       save --argjson t "$t" --arg x "$*" '.trees[$t - 1].name = $x' ;;
-    *) echo "tree $t: unknown \"$verb\" (branch, done, undo, drop, root, name)" >&2; exit 1 ;;
+    *) echo "tree $t: unknown \"$verb\" (branch, take, done, undo, drop, root, name)" >&2; exit 1 ;;
   esac
   tree_show "$t"
 }
@@ -161,6 +171,11 @@ case "${1:-}" in
     esac ;;
   done|drop) remove_seed "$1" "${2:?usage: seed 3 $1}" ;;
   grow) shift; grow "${1:?usage: seed 3 grow Short Name}" "${@:2}" ;;
+  undo)
+    jq -e '.last_removed.seed' "$STATE" >/dev/null || { echo "nothing to bring back" >&2; exit 1; }
+    save '.seeds |= (.[:$at] + [$s] + .[$at:]) | del(.last_removed)' \
+      --argjson at "$(jq '.last_removed.at' "$STATE")" --argjson s "$(jq -c '.last_removed.seed' "$STATE")"
+    echo "🌱 brought back"; list ;;
   edit)
     i="${2:?usage: seed 3 edit better words}"; need_seed "$i"; shift 2
     [ -n "$*" ] || { echo "usage: seed $i edit better words" >&2; exit 1; }
