@@ -15,6 +15,7 @@
 #   seeds woodi                only the ones Woodi planted (any name)
 #   seed 3 done                it grew: take it out        (seed done 3 works too)
 #   seed 3 drop                a mistake, or let go        (seed drop 3 works too)
+#   seed drop Spoiled seed     or say its first words instead of the number
 #   seed 3 grow Short Name     seed 3 grows into a tree    (seed grow 3 … works too)
 #   seed 3 edit better words   rewrite seed 3 (it keeps its place and planter)
 #   seed undo                  bring back the seed you last took out, in its place
@@ -69,7 +70,9 @@ list() {
   jq -r --arg w "$who" --argjson max "$SHORT" --arg n "$NUM" --arg d "$DIM" --arg r "$RESET" '.seeds | to_entries[]
     | select($w == "" or ((.value.by // "") | ascii_downcase) == ($w | ascii_downcase))
     | .value.text as $t
-    | "  \($n)\(.key + 1).\($r) " + (if ($t | length) > $max then ($t[0:$max - 1] + "…") else $t end)
+    | (if ($t | length) > $max then ($t[0:$max - 1] + "…") else $t end) as $s
+    | ($s | capture("^(?<head>\\S+(\\s+\\S+)?)(?<rest>.*)$") // {head: $s, rest: ""}) as $p
+    | "  \($n)\(.key + 1). \($p.head)\($r)\($p.rest)"
       + (if (.value.by // "") != "" then "  \($d)\(.value.by)\($r)" else "" end)' "$STATE"
 }
 seed_show() {
@@ -90,7 +93,9 @@ tree_show() {
   local t="$1"
   jq -r --argjson t "$t" --arg g "$GOLD" --arg n "$NUM" --arg d "$DIM" --arg r "$RESET" '.trees[$t - 1] as $x
     | "\($g)🌳 \($x.name)\($r)" + (if ($x.root // "") != "" then "  \($d)root: \($x.root)\($r)" else "" end),
-      ($x.branches | to_entries[] | "  \($n)\(.key + 1).\($r) \(if .value.done then "✓" else "○" end) \(.value.text)"),
+      ($x.branches | to_entries[] | .value.text as $t
+        | ($t | capture("^(?<head>\\S+(\\s+\\S+)?)(?<rest>.*)$") // {head: $t, rest: ""}) as $p
+        | "  \($n)\(.key + 1).\($r) \(if .value.done then "✓" else "○" end) \($n)\($p.head)\($r)\($p.rest)"),
       (if ($x.branches | length) == 0 then "  \($d)(no branches yet: tree \($t) branch a step)\($r)" else empty end)' "$STATE"
 }
 plant() { # plant <by> <text…>
@@ -98,6 +103,19 @@ plant() { # plant <by> <text…>
   [ -n "$*" ] || { echo 'usage: seed a thought' >&2; exit 1; }
   save --arg t "$*" --arg b "$by" --arg a "$(date +%F)" '.seeds = ((.seeds // []) + [{text: $t, by: $b, at: $a}])'
   echo "🌱 planted"
+}
+# A seed can be named by its first words instead of its number: the first
+# two words are golden in the list, the way you'd stress them in speech.
+resolve_seed() { # resolve_seed <number | first words…>  → prints the number
+  if isnum "${1:-}" && [ $# -eq 1 ]; then echo "$1"; return; fi
+  local words="$*" hits
+  hits="$(jq -r --arg w "$words" '.seeds // [] | to_entries[]
+    | select((.value.text | ascii_downcase | ltrimstr(" ")) | startswith($w | ascii_downcase)) | .key + 1' "$STATE")"
+  case "$(printf '%s' "$hits" | grep -c .)" in
+    1) echo "$hits" ;;
+    0) echo "no seed starts with \"$words\"" >&2; exit 1 ;;
+    *) echo "more than one seed starts with \"$words\": $(echo $hits | tr ' ' ',') (use the number, or more words)" >&2; exit 1 ;;
+  esac
 }
 remove_seed() { # remove_seed done|drop <n>
   need_seed "$2"
@@ -169,7 +187,9 @@ case "${1:-}" in
         [ "$2" = done ] && echo "🍎 tree $t is complete" || echo "🍂 tree $t let go"; trees_list ;;
       *) shift; tree_cmd "$@" ;;
     esac ;;
-  done|drop) remove_seed "$1" "${2:?usage: seed 3 $1}" ;;
+  done|drop)
+    [ -n "${2:-}" ] || { echo "usage: seed 3 $1   or   seed $1 first words" >&2; exit 1; }
+    verb="$1"; shift; i="$(resolve_seed "$@")"; remove_seed "$verb" "$i" ;;
   grow) shift; grow "${1:?usage: seed 3 grow Short Name}" "${@:2}" ;;
   undo)
     jq -e '.last_removed.seed' "$STATE" >/dev/null || { echo "nothing to bring back" >&2; exit 1; }
