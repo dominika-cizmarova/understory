@@ -1,7 +1,7 @@
 #!/bin/bash
 # 🌱 seeds-panel: a quiet side panel for a Ghostty split (⌘D).
 # Shows the wave and the seeds, and redraws by itself when they change.
-# Ctrl-C closes it.
+# Close it with q or Esc (Ctrl-C works too).
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 STATE="$DIR/spore.json"
@@ -40,6 +40,7 @@ draw() {
     done
   fi
   printf '\n  %sseed "a thought"  ·  seed done 2  ·  seed grow 2%s\n' "$DIM" "$RESET"
+  printf '  %sq or Esc to close%s\n' "$DIM" "$RESET"
 }
 
 stamp() { stat -f '%m' "$STATE" "$WAVES" 2>/dev/null | tr '\n' ' '; }
@@ -50,5 +51,13 @@ last=""
 while true; do
   now="$(stamp)"
   if [ "$now" != "$last" ]; then draw; last="$now"; fi
-  sleep 1
+  # Wait up to a second for a key instead of sleeping, so q or Esc closes
+  # the panel. An arrow key also starts with Esc, so only a lone Esc counts.
+  if IFS= read -rsn1 -t 1 key; then
+    case "$key" in
+      q|Q) break ;;
+      $'\e') IFS= read -rsn2 -t 0.05 rest || true; [ -z "$rest" ] && break ;;
+    esac
+  fi
 done
+printf '\033[2J\033[H'
