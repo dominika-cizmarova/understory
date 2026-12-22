@@ -22,7 +22,8 @@
 #
 # 🌳 Trees: when a seed gets big
 #   trees                      the trees and how far each has grown
-#   tree 2                     tree 2 with its branches (✓ done, ○ open)
+#   tree 2                     tree 2 with its branches (✓ done, ○ open; long ones shortened)
+#   tree 2 3                   branch 3 in full
 #   tree 2 branch a step       add a branch
 #   tree 2 done 3              branch 3 grew: it stays, quietly, as ✓ First words…
 #   tree 2 done 3 Short words  …or closes with words you choose
@@ -92,14 +93,16 @@ trees_list() {
 }
 tree_show() {
   local t="$1"
-  jq -r --argjson t "$t" --arg g "$GOLD" --arg n "$NUM" --arg d "$DIM" --arg r "$RESET" '.trees[$t - 1] as $x
+  jq -r --argjson t "$t" --argjson max "$SHORT" --arg g "$GOLD" --arg n "$NUM" --arg d "$DIM" --arg r "$RESET" '.trees[$t - 1] as $x
     | "\($g)🌳 \($x.name)\($r)" + (if ($x.root // "") != "" then "  \($d)root: \($x.root)\($r)" else "" end),
       ($x.branches | to_entries[] | .value.text as $t
         | ($t | capture("^(?<head>\\S+(\\s+\\S+)?)(?<rest>.*)$") // {head: $t, rest: ""}) as $p
         # Done branches stay where they grew, like rings, but quiet: their
         # first words (or the closing words chosen for them), dimmed.
         | if .value.done then "  \($d)\(.key + 1). ✓ \(.value.closed // ($p.head + (if $p.rest != "" then "…" else "" end)))\($r)"
-          else "  \($n)\(.key + 1).\($r) ○ \($n)\($p.head)\($r)\($p.rest)" end),
+          # Open branches are shortened like seeds: a tree should rustle, not shout.
+          else ($p.rest | if (($p.head + .) | length) > $max then .[0:([$max - ($p.head | length) - 1, 0] | max)] + "…" else . end) as $rest
+          | "  \($n)\(.key + 1).\($r) ○ \($n)\($p.head)\($r)\($rest)" end),
       (if ($x.branches | length) == 0 then "  \($d)(no branches yet: tree \($t) branch a step)\($r)" else empty end)' "$STATE"
 }
 plant() { # plant <by> <text…>
@@ -147,6 +150,10 @@ tree_cmd() { # tree_cmd <tree n> <verb> [args…]
   local t="$1" verb="${2:-}"; need_tree "$t"
   case "$verb" in
     "") ;;
+    [0-9]*) need_branch "$t" "$verb"
+      jq -r --argjson t "$t" --argjson b "$verb" --arg g "$GOLD" --arg r "$RESET" '.trees[$t - 1] as $x | $x.branches[$b - 1] as $y
+        | "\($g)🌳 \($x.name) · branch \($b)\($r)", "  \(if $y.done then "✓" else "○" end) \($y.text)"' "$STATE"
+      return ;;
     branch) shift 2; [ -n "$*" ] || { echo "usage: tree $t branch a step" >&2; exit 1; }
       save --argjson t "$t" --arg x "$*" '.trees[$t - 1].branches += [{text: $x, done: false}]' ;;
     done) need_branch "$t" "${3:-}"; b="$3"; shift 3
