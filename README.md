@@ -101,7 +101,8 @@ seed 3 grow Short Name               # seed 3 becomes a 🌳 tree (2–3 word na
 trees                                # the trees, and how far each has grown
 tree 2                               # tree 2: ✓ done branches stay, like rings
 tree 2 branch a step                 # add a branch
-tree 2 done 3                        # branch 3 grew
+tree 2 done 3                        # branch 3 grew: it stays, quiet, as ✓ First words…
+tree 2 done 3 Short words            # …or closes with words you choose
 tree 2 undo 3                        # not really done after all
 tree 2 root docs/CONCEPT.md          # where the tree's story lives
 tree 2 name Better Name              # rename it

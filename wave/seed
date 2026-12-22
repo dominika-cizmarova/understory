@@ -24,7 +24,8 @@
 #   trees                      the trees and how far each has grown
 #   tree 2                     tree 2 with its branches (✓ done, ○ open)
 #   tree 2 branch a step       add a branch
-#   tree 2 done 3              branch 3 grew (it stays, like a ring)
+#   tree 2 done 3              branch 3 grew: it stays, quietly, as ✓ First words…
+#   tree 2 done 3 Short words  …or closes with words you choose
 #   tree 2 undo 3              not really done after all: back to ○
 #   tree 2 drop 3              take branch 3 away
 #   tree 2 root path/to/CONCEPT.md   where the tree's story lives
@@ -95,7 +96,10 @@ tree_show() {
     | "\($g)🌳 \($x.name)\($r)" + (if ($x.root // "") != "" then "  \($d)root: \($x.root)\($r)" else "" end),
       ($x.branches | to_entries[] | .value.text as $t
         | ($t | capture("^(?<head>\\S+(\\s+\\S+)?)(?<rest>.*)$") // {head: $t, rest: ""}) as $p
-        | "  \($n)\(.key + 1).\($r) \(if .value.done then "✓" else "○" end) \($n)\($p.head)\($r)\($p.rest)"),
+        # Done branches stay where they grew, like rings, but quiet: their
+        # first words (or the closing words chosen for them), dimmed.
+        | if .value.done then "  \($d)\(.key + 1). ✓ \(.value.closed // ($p.head + (if $p.rest != "" then "…" else "" end)))\($r)"
+          else "  \($n)\(.key + 1).\($r) ○ \($n)\($p.head)\($r)\($p.rest)" end),
       (if ($x.branches | length) == 0 then "  \($d)(no branches yet: tree \($t) branch a step)\($r)" else empty end)' "$STATE"
 }
 plant() { # plant <by> <text…>
@@ -145,8 +149,10 @@ tree_cmd() { # tree_cmd <tree n> <verb> [args…]
     "") ;;
     branch) shift 2; [ -n "$*" ] || { echo "usage: tree $t branch a step" >&2; exit 1; }
       save --argjson t "$t" --arg x "$*" '.trees[$t - 1].branches += [{text: $x, done: false}]' ;;
-    done|undo) need_branch "$t" "${3:-}"
-      save --argjson t "$t" --argjson b "$3" --argjson v "$([ "$verb" = done ] && echo true || echo false)" '.trees[$t - 1].branches[$b - 1].done = $v' ;;
+    done) need_branch "$t" "${3:-}"; b="$3"; shift 3
+      save --argjson t "$t" --argjson b "$b" --arg c "$*" '.trees[$t - 1].branches[$b - 1] |= (.done = true | if $c != "" then .closed = $c else del(.closed) end)' ;;
+    undo) need_branch "$t" "${3:-}"
+      save --argjson t "$t" --argjson b "$3" '.trees[$t - 1].branches[$b - 1] |= (.done = false | del(.closed))' ;;
     drop) need_branch "$t" "${3:-}"
       save --argjson t "$t" --argjson b "$3" '.trees[$t - 1].branches |= (to_entries | map(select(.key != ($b - 1))) | map(.value))' ;;
     root) [ -n "${3:-}" ] || { echo "usage: tree $t root path/to/CONCEPT.md" >&2; exit 1; }
