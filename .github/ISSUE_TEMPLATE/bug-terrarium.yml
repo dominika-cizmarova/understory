@@ -1,0 +1,46 @@
+name: 🐛 Bring a bug to the terrarium
+description: Found a new species? Wonderful. Let's have a look at it together.
+title: "🐛 "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for catching it. 🌿
+        Every bug in here is a specimen, not a complaint. The more colourful, the better.
+  - type: textarea
+    id: habitat
+    attributes:
+      label: 🌲 Where does it live?
+      description: What were you doing when you met it? (a command, a wave stage, a window size…)
+      placeholder: "I ran `seed 3 grow` while the wave was on flame…"
+    validations:
+      required: true
+  - type: textarea
+    id: behaviour
+    attributes:
+      label: 🔍 What does it do?
+      description: What happened, and what did you expect to happen instead?
+    validations:
+      required: true
+  - type: dropdown
+    id: wave
+    attributes:
+      label: 🌊 How did it leave you?
+      description: Bugs move the wave. Tell us honestly, it helps us know how hungry this one is.
+      options:
+        - 🍵 home: mildly curious
+        - ✨ flow: it interrupted something good
+        - 🕯 low: it bit a bit
+        - 🔥 flame: it bit hard
+  - type: input
+    id: environment
+    attributes:
+      label: 🧭 Your corner of the forest
+      description: macOS version, Ghostty version, and anything else that might matter.
+      placeholder: "macOS 26, Ghostty 1.4.0"
+  - type: textarea
+    id: notes
+    attributes:
+      label: 🪲 Field notes
+      description: Anything else. Screenshots welcome (cropped is kind to everyone's eyes).
