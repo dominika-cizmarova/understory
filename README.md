@@ -117,6 +117,11 @@ alone, and `trees 2` does the same.)
 It's one shared box: different conversations and different people can grow
 the same trees, because topics overlap more than you'd expect.
 
+**AIs can garden too.** The Claude Code plugin brings a small skill,
+`understory-garden`, so any AI working with you in Claude Code knows how to
+plant, read and grow the shared seeds, signs what it plants, and never
+tidies someone else's seeds without asking.
+
 For a quiet side panel, open a Ghostty split (**⌘D**) and run
 `seeds-panel`. It shows the wave, the trees and the seeds, and redraws by
 itself when they change, in every terminal and every session. **q** or
@@ -137,7 +142,7 @@ ghostty/      spore.conf (forest, palette, tabs), glow.template.glsl, forest.jpg
 wave/         wave, waves.json (the stages), seed, seeds-panel
 starship/     starship.toml (✦ and the golden line)
 statusline/   wave-segment.sh (for any status line), statusline.sh (a small one)
-claude-mod/   spore-wave: the Claude Code plugin that brings the wave to the AI
+claude-mod/   spore-wave: the Claude Code plugin (the wave in the AI's context, and the garden skill)
 ```
 
 ## Made by
