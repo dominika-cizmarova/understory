@@ -87,6 +87,11 @@ list() {
   if [ -z "$who" ] && [ "$n" -gt "$MEADOW" ]; then
     printf '\n  %s🌾 This is turning into a meadow. Maybe a tea, to choose which seeds to keep close, which to let grow wild, and which to rest in the box?%s\n' "$DIM" "$RESET"
   fi
+  # From twenty on (and at every ten after), a reminder that the box exists:
+  # good seeds can rest out of view without being lost.
+  if [ -z "$who" ] && [ "$n" -ge 20 ]; then
+    printf '  %s📦 %s seeds and counting: any of them can rest in the box (seed 3 box).%s\n' "$DIM" "$(( n / 10 * 10 ))" "$RESET"
+  fi
   local boxed; boxed="$(jq '.box // [] | length' "$STATE")"
   [ -z "$who" ] && [ "$boxed" != "0" ] && printf '  %s📦 %s resting in the box (seeds box)%s\n' "$DIM" "$boxed" "$RESET"
   return 0
