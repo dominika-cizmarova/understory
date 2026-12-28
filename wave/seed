@@ -20,6 +20,11 @@
 #   seed 3 edit better words   rewrite seed 3 (it keeps its place and planter)
 #   seed undo                  bring back the seed you last took out, in its place
 #
+# 📦 The seed box: good seeds that don't need to be in view right now
+#   seed 3 box                 set seed 3 in the box, to rest
+#   seeds box                  look in the box (for an empty moment)
+#   seed unbox 2               box seed 2 comes back into the garden
+#
 # 🌳 Trees: when a seed gets big
 #   trees                      the trees and how far each has grown
 #   tree 2                     tree 2 with its branches (✓ done, ○ open; long ones shortened)
@@ -50,6 +55,7 @@ fi
 
 GOLD=$'\033[1;38;2;235;208;144m'; NUM=$'\033[38;2;235;208;144m'; DIM=$'\033[2m'; RESET=$'\033[0m'
 SHORT=72   # a list line longer than this is shortened; `seeds 3` shows it whole
+MEADOW=16  # more seeds than this, and the list softly suggests a tea
 
 # Guards: a number has to point at something that exists, or nothing
 # changes. (Without them, jq would quietly pad the file with empty entries.)
@@ -76,6 +82,21 @@ list() {
     | ($s | capture("^(?<head>\\S+(\\s+\\S+)?)(?<rest>.*)$") // {head: $s, rest: ""}) as $p
     | "  \($n)\(.key + 1). \($p.head)\($r)\($p.rest)"
       + (if (.value.by // "") != "" then "  \($d)\(.value.by)\($r)" else "" end)' "$STATE"
+  # A gentle word when the garden turns into a meadow. Never a rule, never
+  # an alarm: just a reminder that choosing is easier with a cup in hand.
+  if [ -z "$who" ] && [ "$n" -gt "$MEADOW" ]; then
+    printf '\n  %s🌾 This is turning into a meadow. Maybe a tea, to choose which seeds to keep close, which to let grow wild, and which to rest in the box?%s\n' "$DIM" "$RESET"
+  fi
+  local boxed; boxed="$(jq '.box // [] | length' "$STATE")"
+  [ -z "$who" ] && [ "$boxed" != "0" ] && printf '  %s📦 %s resting in the box (seeds box)%s\n' "$DIM" "$boxed" "$RESET"
+  return 0
+}
+box_list() {
+  local n; n="$(jq '.box // [] | length' "$STATE")"
+  if [ "$n" = "0" ]; then printf '%s📦 the box is empty%s\n' "$GOLD" "$RESET"; return; fi
+  printf '%s📦 the seed box%s  %s(seed unbox 2 brings one back)%s\n' "$GOLD" "$RESET" "$DIM" "$RESET"
+  jq -r --arg n "$NUM" --arg d "$DIM" --arg r "$RESET" '.box | to_entries[]
+    | "  \($n)\(.key + 1).\($r) \(.value.text)" + (if (.value.by // "") != "" then "  \($d)\(.value.by)\($r)" else "" end)' "$STATE"
 }
 seed_show() {
   need_seed "$1"
@@ -114,7 +135,7 @@ plant() { # plant <by> <text…>
 # A seed can be named by its first words instead of its number: the first
 # two words are golden in the list, the way you'd stress them in speech.
 resolve_seed() { # resolve_seed <number | first words…>  → prints the number
-  if isnum "${1:-}" && [ $# -eq 1 ]; then echo "$1"; return; fi
+  if isnum "${1:-}" && [ $# -eq 1 ]; then need_seed "$1"; echo "$1"; return; fi
   local words="$*" hits
   hits="$(jq -r --arg w "$words" '.seeds // [] | to_entries[]
     | select((.value.text | ascii_downcase | ltrimstr(" ")) | startswith($w | ascii_downcase)) | .key + 1' "$STATE")"
@@ -180,8 +201,8 @@ tree_cmd() { # tree_cmd <tree n> <verb> [args…]
 # Words in the natural order come first: `seed 3 done`, `tree 2 done 3`.
 # The older order (`seed done 3`, `seed branch 2 done 3`) still works.
 a1="${1:-}"; a2="${2:-}"
-if isnum "$a1" && [[ "$a2" =~ ^(done|drop|grow|edit)$ ]]; then
-  if [[ "$a2" =~ ^(done|drop)$ ]] && [ -n "${3:-}" ]; then
+if isnum "$a1" && [[ "$a2" =~ ^(done|drop|grow|edit|box)$ ]]; then
+  if [[ "$a2" =~ ^(done|drop|box)$ ]] && [ -n "${3:-}" ]; then
     echo "seed $a1 $a2 takes no more words. Did you mean: tree $a1 $a2 ${3}?" >&2; exit 1
   fi
   set -- "$a2" "$a1" "${@:3}"
@@ -190,7 +211,19 @@ fi
 case "${1:-}" in
   "") list ;;
   --list)
-    if isnum "${2:-}"; then seed_show "$2"; else list "${2:-}"; fi ;;
+    if isnum "${2:-}"; then seed_show "$2"
+    elif [ "${2:-}" = box ]; then box_list
+    else list "${2:-}"; fi ;;
+  box)
+    [ -n "${2:-}" ] || { box_list; exit 0; }
+    shift; i="$(resolve_seed "$@")"
+    save --argjson i "$i" '.box = ((.box // []) + [.seeds[$i - 1]]) | .seeds |= (to_entries | map(select(.key != ($i - 1))) | map(.value))'
+    echo "📦 seed $i is resting in the box"; list ;;
+  unbox)
+    b="${2:?usage: seed unbox 2   (see seeds box)}"; num "$b"
+    jq -e --argjson b "$b" '(.box // [])[$b - 1] != null' "$STATE" >/dev/null || { echo "box seed $b doesn't exist" >&2; exit 1; }
+    save --argjson b "$b" '.seeds = ((.seeds // []) + [.box[$b - 1]]) | .box |= (to_entries | map(select(.key != ($b - 1))) | map(.value))'
+    echo "🌱 back in the garden"; list ;;
   --trees) # `trees …` and `tree …`
     case "${2:-}" in
       "") trees_list ;;

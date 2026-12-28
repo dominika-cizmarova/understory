@@ -93,6 +93,18 @@ seed 3 drop                          # a mistake, or let it go
 seed undo                            # bring back the last one taken out
 ```
 
+Some seeds are good to keep but don't need to be in view. They can rest in
+the **seed box**, for an empty moment later:
+
+```sh
+seed 3 box                           # seed 3 rests in the box
+seeds box                            # look in the box
+seed unbox 2                         # it comes back into the garden
+```
+
+When the list grows past 16, it gently says it's turning into a meadow and
+suggests a tea. It never forces anything.
+
 When a seed gets big, it grows into a tree with branches. The seed list
 stays short, and the tree holds the steps:
 

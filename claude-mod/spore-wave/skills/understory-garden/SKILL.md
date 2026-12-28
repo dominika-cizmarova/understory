@@ -25,6 +25,8 @@ seed 3 done                   # it grew
 seed 3 drop                   # let it go
 seed undo                     # bring back the last one taken out
 seed 3 grow Short Name        # it becomes a tree (2–3 word names)
+seed 3 box                    # it rests in the seed box (out of view, kept)
+seeds box                     # look in the box; seed unbox 2 brings one back
 ```
 
 ## Trees
