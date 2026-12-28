@@ -34,7 +34,9 @@
 #   tree 2 done 3 Short words  …or closes with words you choose
 #   tree 2 undo 3              not really done after all: back to ○
 #   tree 2 drop 3              take branch 3 away
-#   tree 2 root path/to/CONCEPT.md   where the tree's story lives
+#   tree 2 root path/to/CONCEPT.md   a root: where the tree's story lives
+#                              (add more: a tree fed from several places
+#                              stands better; tree 2 root drop 1 lets one go)
 #   tree 2 name Short Name     rename it (2–3 words read best)
 #   tree 2 take 5 8            seeds 5 and 8 move into tree 2 as branches
 #   trees done 2 / trees drop 2      the whole tree is complete / let it go
@@ -120,7 +122,9 @@ trees_list() {
 tree_show() {
   local t="$1"
   jq -r --argjson t "$t" --argjson max "$SHORT" --arg g "$GOLD" --arg n "$NUM" --arg d "$DIM" --arg r "$RESET" '.trees[$t - 1] as $x
-    | "\($g)🌳 \($x.name)\($r)" + (if ($x.root // "") != "" then "  \($d)root: \($x.root)\($r)" else "" end),
+    | (($x.roots // []) + (if ($x.root // "") != "" then [$x.root] else [] end) | reduce .[] as $x ([]; if index([$x]) then . else . + [$x] end)) as $roots
+    | "\($g)🌳 \($x.name)\($r)",
+      ($roots | to_entries[] | "  \($d)root \(.key + 1): \(.value)\($r)"),
       ($x.branches | to_entries[] | .value.text as $t
         | ($t | capture("^(?<head>\\S+(\\s+\\S+)?)(?<rest>.*)$") // {head: $t, rest: ""}) as $p
         # Done branches stay where they grew, like rings, but quiet: their
@@ -189,7 +193,15 @@ tree_cmd() { # tree_cmd <tree n> <verb> [args…]
     drop) need_branch "$t" "${3:-}"
       save --argjson t "$t" --argjson b "$3" '.trees[$t - 1].branches |= (to_entries | map(select(.key != ($b - 1))) | map(.value))' ;;
     root) [ -n "${3:-}" ] || { echo "usage: tree $t root path/to/CONCEPT.md" >&2; exit 1; }
-      save --argjson t "$t" --arg r "$3" '.trees[$t - 1].root = $r' ;;
+      # Older trees kept one root as .root; fold it into .roots first.
+      save --argjson t "$t" '.trees[$t - 1] |= ((.roots = (((.roots // []) + (if (.root // "") != "" then [.root] else [] end)) | reduce .[] as $x ([]; if index([$x]) then . else . + [$x] end))) | del(.root))'
+      if [ "$3" = drop ]; then
+        num "${4:-}"
+        jq -e --argjson t "$t" --argjson k "$4" '.trees[$t - 1].roots[$k - 1] != null' "$STATE" >/dev/null || { echo "root $4 doesn't exist on tree $t" >&2; exit 1; }
+        save --argjson t "$t" --argjson k "$4" '.trees[$t - 1].roots |= (to_entries | map(select(.key != ($k - 1))) | map(.value))'
+      else
+        save --argjson t "$t" --arg r "$3" '.trees[$t - 1].roots = ((.trees[$t - 1].roots // []) + [$r] | reduce .[] as $x ([]; if index([$x]) then . else . + [$x] end))'
+      fi ;;
     take) shift 2; [ $# -gt 0 ] || { echo "usage: tree $t take 5 8" >&2; exit 1; }
       for i in "$@"; do need_seed "$i"; done
       # All at once, in the order given, so taking one doesn't shift the next.
@@ -258,7 +270,7 @@ case "${1:-}" in
       done|undo|drop|root|name) tree_cmd "$t" "${@:3}" ;;
       *) tree_cmd "$t" branch "${@:3}" ;;
     esac ;;
-  root) tree_cmd "${2:?usage: tree 2 root path}" root "${3:-}" ;;
+  root) tree_cmd "${2:?usage: tree 2 root path}" root "${@:3}" ;;
   --by|-by|--|—)
     by="${2:?usage: seed --by <name> a thought}"; shift 2
     plant "$by" "$@" ;;

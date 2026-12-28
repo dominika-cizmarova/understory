@@ -117,7 +117,7 @@ tree 2 branch a step                 # add a branch
 tree 2 done 3                        # branch 3 grew: it stays, quiet, as ✓ First words…
 tree 2 done 3 Short words            # …or closes with words you choose
 tree 2 undo 3                        # not really done after all
-tree 2 root docs/CONCEPT.md          # where the tree's story lives
+tree 2 root docs/CONCEPT.md          # a root: where the tree's story lives (add several)
 tree 2 name Better Name              # rename it
 tree 2 take 5 8                      # seeds 5 and 8 become branches of tree 2
 ```

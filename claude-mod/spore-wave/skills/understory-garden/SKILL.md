@@ -37,6 +37,7 @@ tree 2                        # one tree: ○ open, ✓ done (done stays, dimmed
 tree 2 branch a step          # add a branch
 tree 2 done 3                 # branch 3 grew
 tree 2 take 5 8               # seeds 5 and 8 become branches
+tree 2 root path/file.md      # add a root (several are fine); tree 2 root drop 1
 ```
 
 If `tree` is taken by the classic folder tool, `trees 2 …` does the same.
