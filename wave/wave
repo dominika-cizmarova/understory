@@ -68,6 +68,6 @@ if [ -f "$STATE" ]; then
 else
   jq -n --arg w "$state" '{wave: $w, highlights: [], seeds: []}' > "$tmp"
 fi
-mv "$tmp" "$STATE"
+cat "$tmp" > "$STATE"; rm -f "$tmp"   # write into it: spore.json may be a link
 
 echo "🌊 wave: $state  (press ⌘⇧, in Ghostty to see the light)"

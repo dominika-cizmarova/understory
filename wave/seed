@@ -61,7 +61,9 @@ seed_text() { jq -r --argjson i "$1" '.seeds[$i - 1].text' "$STATE"; }
 seed_by()   { jq -r --argjson i "$1" '.seeds[$i - 1].by // ""' "$STATE"; }
 tree_name() { jq -r --argjson t "$1" '.trees[$t - 1].name' "$STATE"; }
 
-save() { local tmp; tmp="$(mktemp)"; jq "$@" "$STATE" > "$tmp" && mv "$tmp" "$STATE"; }
+# Write INTO the file rather than replacing it, so spore.json can be a link
+# to somewhere safer (like a private, git-protected Garden folder).
+save() { local tmp; tmp="$(mktemp)"; jq "$@" "$STATE" > "$tmp" && cat "$tmp" > "$STATE"; rm -f "$tmp"; }
 
 # Older files kept them as "parked" (plain strings): bring them along.
 if jq -e '.parked' "$STATE" >/dev/null; then
