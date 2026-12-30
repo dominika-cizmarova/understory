@@ -105,6 +105,15 @@ seed unbox 2                         # it comes back into the garden
 When the list grows past 16, it gently says it's turning into a meadow and
 suggests a tea. It never forces anything.
 
+Everything that happens in the garden also leaves a line in its
+**story-history**, like rings in the soil: planted, grew, let go, boxed,
+became a tree. Nothing is ever truly lost, and finished work stays visible:
+
+```sh
+seeds history                        # the story so far, and this week's count
+seeds history 50                     # a longer look back
+```
+
 When a seed gets big, it grows into a tree with branches. The seed list
 stays short, and the tree holds the steps:
 
